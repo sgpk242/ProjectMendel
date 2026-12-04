@@ -1,6 +1,6 @@
 # Mendel progress
 
-Last updated: 2026-11-16
+Last updated: 2026-12-04
 
 Updated by Claude at each milestone. Durable rules and the decisions log live in `CLAUDE.md`.
 
@@ -27,6 +27,7 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Production routes** per source: taken from the article; otherwise a deep dig at ingest (up to 3 relevant article links, then a web search, at most 5 pages, quote-verified). Shown under "How it's made" with evidence links.
   - **Re-extract on `/maintenance`** now covers every source extracted before this, to collect brands, categories and routes.
 
+- **Competitive Intelligence page** (`/competitive-intelligence`, in the nav): a placeholder listing the planned GRAS scraper and competitor sitemap monitor.
 ## Next
 
 1. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds.
@@ -34,7 +35,12 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
 3. **Scheduled feed refresh.**
 4. **Company newsrooms** as commercial sources.
 5. **Chat** with citations (currently stubbed).
-6. **GRAS notice scraping into the feed:** FDA GRAS notices as a feed source type.
+6. **GRAS notice scraping, on the Competitive Intelligence page:** new FDA GRAS notices (notifier, substance, intended use, FDA response), linked to products and companies.
+7. **Competitor sitemap monitor** (Competitive Intelligence page): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work (a new product slug, a scale-up hiring page, a removed product). Open design points:
+   - the competitor list, stored as a table;
+   - how often to fetch (needs scheduled jobs, so it relates to item 3, scheduled feed refresh);
+   - sitemap index and `lastmod` handling;
+   - how to show and triage the diffs.
 
 ## Open questions
 

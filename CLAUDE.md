@@ -81,6 +81,7 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-11-16 | Production route (method, detail, evidence URL) stored per source–compound link; found from the article, else by a deep dig at ingest: up to 3 relevant article links, then one web search per compound, at most 5 pages, quote-verified | Different producers make the same compound different ways; the route is often on the company's page, not the article |
 | 2026-11-16 | GRAS notice scraping deferred to the roadmap | Logged as a next step |
 | 2026-11-16 | Major decisions are logged in CLAUDE.md as they're made, not only on request | Keep the log current |
+| 2026-12-04 | Competitive Intelligence page created as the home for competitor tools (GRAS scraper, sitemap monitor); GRAS moved off the feed | Competitor tracking is a separate workflow from source discovery |
 
 ## Working with me
 
