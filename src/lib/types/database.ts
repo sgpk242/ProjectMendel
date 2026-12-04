@@ -346,6 +346,9 @@ export type Database = {
           reference_source: string | null;
           molecule_class: Database['public']['Enums']['molecule_class'] | null;
           product_name_pinned: boolean;
+          research_status: Database['public']['Enums']['compound_status'] | null;
+          research_error: string | null;
+          researched_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -365,6 +368,9 @@ export type Database = {
           reference_source?: string | null;
           molecule_class?: Database['public']['Enums']['molecule_class'] | null;
           product_name_pinned?: boolean;
+          research_status?: Database['public']['Enums']['compound_status'] | null;
+          research_error?: string | null;
+          researched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -384,6 +390,9 @@ export type Database = {
           reference_source?: string | null;
           molecule_class?: Database['public']['Enums']['molecule_class'] | null;
           product_name_pinned?: boolean;
+          research_status?: Database['public']['Enums']['compound_status'] | null;
+          research_error?: string | null;
+          researched_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -419,6 +428,178 @@ export type Database = {
           alias_normalized?: string;
           kind?: Database['public']['Enums']['alias_kind'];
           first_source_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+
+      companies: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          name_normalized: string;
+          website: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          name_normalized: string;
+          website?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          name_normalized?: string;
+          website?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+
+      product_companies: {
+        Row: {
+          id: string;
+          product_idea_id: string;
+          company_id: string;
+          role: Database['public']['Enums']['company_role'];
+          detail: string | null;
+          source_id: string | null;
+          evidence_url: string | null;
+          quote: string | null;
+          found_by: Database['public']['Enums']['intel_origin'];
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          product_idea_id: string;
+          company_id: string;
+          role: Database['public']['Enums']['company_role'];
+          detail?: string | null;
+          source_id?: string | null;
+          evidence_url?: string | null;
+          quote?: string | null;
+          found_by: Database['public']['Enums']['intel_origin'];
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_idea_id?: string;
+          company_id?: string;
+          role?: Database['public']['Enums']['company_role'];
+          detail?: string | null;
+          source_id?: string | null;
+          evidence_url?: string | null;
+          quote?: string | null;
+          found_by?: Database['public']['Enums']['intel_origin'];
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+
+      product_applications: {
+        Row: {
+          id: string;
+          product_idea_id: string;
+          category: Database['public']['Enums']['application_category'];
+          application: string;
+          application_normalized: string;
+          source_id: string | null;
+          evidence_url: string | null;
+          quote: string | null;
+          found_by: Database['public']['Enums']['intel_origin'];
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          product_idea_id: string;
+          category: Database['public']['Enums']['application_category'];
+          application: string;
+          application_normalized: string;
+          source_id?: string | null;
+          evidence_url?: string | null;
+          quote?: string | null;
+          found_by: Database['public']['Enums']['intel_origin'];
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_idea_id?: string;
+          category?: Database['public']['Enums']['application_category'];
+          application?: string;
+          application_normalized?: string;
+          source_id?: string | null;
+          evidence_url?: string | null;
+          quote?: string | null;
+          found_by?: Database['public']['Enums']['intel_origin'];
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+
+      market_estimates: {
+        Row: {
+          id: string;
+          product_idea_id: string;
+          scope: Database['public']['Enums']['market_scope'];
+          scope_label: string | null;
+          publisher: string | null;
+          published_year: number | null;
+          base_year: number | null;
+          base_value_usd_m: number | null;
+          forecast_year: number | null;
+          forecast_value_usd_m: number | null;
+          cagr_pct: number | null;
+          currency_original: string | null;
+          value_original: string | null;
+          geographies: string[];
+          largest_region: string | null;
+          evidence_url: string | null;
+          quote: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          product_idea_id: string;
+          scope?: Database['public']['Enums']['market_scope'];
+          scope_label?: string | null;
+          publisher?: string | null;
+          published_year?: number | null;
+          base_year?: number | null;
+          base_value_usd_m?: number | null;
+          forecast_year?: number | null;
+          forecast_value_usd_m?: number | null;
+          cagr_pct?: number | null;
+          currency_original?: string | null;
+          value_original?: string | null;
+          geographies?: string[];
+          largest_region?: string | null;
+          evidence_url?: string | null;
+          quote?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          product_idea_id?: string;
+          scope?: Database['public']['Enums']['market_scope'];
+          scope_label?: string | null;
+          publisher?: string | null;
+          published_year?: number | null;
+          base_year?: number | null;
+          base_value_usd_m?: number | null;
+          forecast_year?: number | null;
+          forecast_value_usd_m?: number | null;
+          cagr_pct?: number | null;
+          currency_original?: string | null;
+          value_original?: string | null;
+          geographies?: string[];
+          largest_region?: string | null;
+          evidence_url?: string | null;
+          quote?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -784,6 +965,20 @@ export type Database = {
         | 'plant_molecular_farming'
         | 'other';
       alias_kind: 'name' | 'brand' | 'abbreviation' | 'pubchem';
+      company_role: 'supplier' | 'buyer' | 'developer';
+      application_category:
+        | 'food_beverage'
+        | 'dietary_supplements'
+        | 'infant_nutrition'
+        | 'cosmetics_personal_care'
+        | 'pharma'
+        | 'animal_feed'
+        | 'agriculture'
+        | 'materials_textiles'
+        | 'chemicals_fuels'
+        | 'other';
+      intel_origin: 'ingest' | 'research' | 'manual';
+      market_scope: 'product' | 'category';
     };
 
     CompositeTypes: Record<never, never>;
@@ -810,6 +1005,8 @@ export type SourceSimilarity = Tables<'source_similarities'>;
 export type FundingOpportunity = Tables<'funding_opportunities'>;
 export type ProductIdea = Tables<'product_ideas'>;
 export type ProductAlias = Tables<'product_aliases'>;
+export type Company = Tables<'companies'>;
+export type MarketEstimate = Tables<'market_estimates'>;
 export type FeedQuery = Tables<'feed_queries'>;
 export type FeedItem = Tables<'feed_items'>;
 export type Thesis = Tables<'theses'>;

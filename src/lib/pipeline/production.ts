@@ -9,9 +9,9 @@ import {
 import { searchJina } from '@/lib/feed/jina-search';
 import { isListingPage } from '@/lib/feed/listing-page';
 import { normalizeName } from '@/lib/pubchem';
+import { askAboutPage, pageExcerpt, parseJsonReply, quoteOnPage } from '@/lib/research/page-reader';
 import type { Database } from '@/lib/types/database';
 
-import { tokenBudget } from './compounds';
 import { extract } from './extract';
 
 /**
@@ -26,14 +26,12 @@ import { extract } from './extract';
  * The page is saved as the evidence.
  */
 
-const MODEL = 'openai/gpt-oss-120b';
 /** Pages read per source, links and search results together. */
 export const MAX_PAGES = 5;
 /** Of those, how many may come from the article's links. */
 export const MAX_LINK_PAGES = 3;
 /** Search results read per compound. */
 const SEARCH_RESULTS = 2;
-const MAX_PAGE_CHARS = 12_000;
 
 export type Link = { text: string; url: string };
 export type ProductionTarget = { productId: string; names: string[] };
@@ -132,10 +130,6 @@ Input: a list of compounds (each with an id and the names it goes by, brands inc
 Return JSON: { "routes": [ { "id": "<compound id>", "method": "<method>", "detail": "<organism, host, feedstock or plant, a few words>", "quote": "<exact sentence from the page that says how it is made>" } ] }.
 Only include a compound if the page itself says how it (or that branded product) is made; never guess from general knowledge. The quote must be copied exactly from the page. Return { "routes": [] } if the page doesn't say. Respond with ONLY valid JSON.`;
 
-function squash(text: string): string {
-  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-}
-
 /**
  * Parse Groq's reply. A route is kept only when its id is one of the
  * targets, its method is known, and the first part of its quote appears on
@@ -148,27 +142,16 @@ export function parseRouteReply(
   pageUrl: string,
 ): Map<string, ProductionRoute> {
   const routes = new Map<string, ProductionRoute>();
-  const start = reply.indexOf('{');
-  const end = reply.lastIndexOf('}');
-  if (start === -1 || end <= start) return routes;
-  let parsed: { routes?: unknown };
-  try {
-    parsed = JSON.parse(reply.slice(start, end + 1));
-  } catch {
-    return routes;
-  }
-  if (!Array.isArray(parsed.routes)) return routes;
+  const parsed = parseJsonReply(reply);
+  if (!parsed || !Array.isArray(parsed.routes)) return routes;
 
-  const page = squash(pageText);
   for (const raw of parsed.routes) {
     if (typeof raw !== 'object' || raw === null) continue;
     const { id, method, detail, quote } = raw as Record<string, unknown>;
     const target = targets[Number(id) - 1];
     if (!target || routes.has(target.productId)) continue;
     if (!PRODUCTION_METHODS.includes(method as ProductionMethod)) continue;
-    if (typeof quote !== 'string') continue;
-    const probe = squash(quote).split(' ').slice(0, 8).join(' ');
-    if (probe.length < 15 || !page.includes(probe)) continue;
+    if (!quoteOnPage(quote, pageText)) continue;
     routes.set(target.productId, {
       method: method as ProductionMethod,
       detail: typeof detail === 'string' && detail.trim() ? detail.trim().slice(0, 300) : null,
@@ -185,21 +168,9 @@ export async function readRoutesFromPage(
   targets: ProductionTarget[],
 ): Promise<Map<string, ProductionRoute>> {
   if (targets.length === 0) return new Map();
-  const budget = tokenBudget();
-  const text = page.text.slice(0, Math.min(MAX_PAGE_CHARS, budget.batchChars));
   const compounds = targets.map((t, i) => ({ id: String(i + 1), names: t.names.slice(0, 6) }));
-
-  const response = await client.chat.completions.create({
-    model: MODEL,
-    max_tokens: Math.min(budget.maxTokens, 2000),
-    reasoning_effort: 'low',
-    temperature: 0,
-    messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: `Compounds: ${JSON.stringify(compounds)}\n\nPage: ${page.url}\n\n${text}` },
-    ],
-  });
-  return parseRouteReply(response.choices[0]?.message?.content ?? '', targets, text, page.url);
+  const reply = await askAboutPage(client, SYSTEM_PROMPT, `Compounds: ${JSON.stringify(compounds)}`, page);
+  return parseRouteReply(reply, targets, pageExcerpt(page.text), page.url);
 }
 
 /**

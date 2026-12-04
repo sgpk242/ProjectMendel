@@ -1,4 +1,11 @@
-import type { CompoundMarket, MoleculeClass, ProductionMethod, SourceType } from '@/lib/constants';
+import type {
+  ApplicationCategory,
+  CompanyRole,
+  CompoundMarket,
+  MoleculeClass,
+  ProductionMethod,
+  SourceType,
+} from '@/lib/constants';
 
 /**
  * Shared intermediate types for the ingest pipeline.
@@ -39,6 +46,10 @@ export type CompoundSuggestion = {
   moleculeClass: MoleculeClass | null;
   /** How this source says it's made; null when the text doesn't say. */
   production: { method: ProductionMethod; detail: string | null } | null;
+  /** Companies this source names as making, buying or developing it. */
+  companies: { name: string; role: CompanyRole; detail: string | null }[];
+  /** What this source says it's used for. */
+  applications: { category: ApplicationCategory; application: string }[];
   description: string;
   context: string;
   relevanceScore: number;

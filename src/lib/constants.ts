@@ -179,6 +179,54 @@ export const ALIAS_KIND_LABELS: Record<AliasKind, string> = {
   pubchem: 'PubChem synonyms',
 };
 
+/** A company's role for a product (`company_role` enum). */
+export const COMPANY_ROLES = ['supplier', 'buyer', 'developer'] as const;
+export type CompanyRole = (typeof COMPANY_ROLES)[number];
+
+export const COMPANY_ROLE_LABELS: Record<CompanyRole, string> = {
+  supplier: 'Supplier',
+  buyer: 'Buyer',
+  developer: 'Developer',
+};
+
+export const COMPANY_ROLE_DEFINITIONS: Record<CompanyRole, string> = {
+  supplier: 'makes or sells the compound commercially (producer, manufacturer, distributor)',
+  buyer: 'buys or uses the compound in its own products (customer, offtaker, formulator, brand)',
+  developer: 'is developing it but not yet selling it (R&D, pilot scale, licensing it out)',
+};
+
+/** What a product is used for (`application_category` enum). */
+export const APPLICATION_CATEGORIES = [
+  'food_beverage',
+  'dietary_supplements',
+  'infant_nutrition',
+  'cosmetics_personal_care',
+  'pharma',
+  'animal_feed',
+  'agriculture',
+  'materials_textiles',
+  'chemicals_fuels',
+  'other',
+] as const;
+export type ApplicationCategory = (typeof APPLICATION_CATEGORIES)[number];
+
+export const APPLICATION_CATEGORY_LABELS: Record<ApplicationCategory, string> = {
+  food_beverage: 'Food & beverage',
+  dietary_supplements: 'Dietary supplements',
+  infant_nutrition: 'Infant nutrition',
+  cosmetics_personal_care: 'Cosmetics & personal care',
+  pharma: 'Pharma',
+  animal_feed: 'Animal feed',
+  agriculture: 'Agriculture',
+  materials_textiles: 'Materials & textiles',
+  chemicals_fuels: 'Chemicals & fuels',
+  other: 'Other',
+};
+
+/** Where a supplier, buyer or application came from (`intel_origin` enum). */
+export const INTEL_ORIGINS = ['ingest', 'research', 'manual'] as const;
+export type IntelOrigin = (typeof INTEL_ORIGINS)[number];
+
 // ---------------------------------------------------------------------------
 // Funding opportunities
 // ---------------------------------------------------------------------------

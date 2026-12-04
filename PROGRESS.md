@@ -15,7 +15,7 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
 - **Industrial / Pharma toggle** on the Product Idea Radar (016), with AI tagging and a picker on product pages.
 - **Maintenance** in the nav.
 - **Fixes:** re-extract RLS failure (017); Groq requests sized to the tokens-per-minute limit, with split-and-retry on 413.
-- **Test suite:** Vitest unit tests (`npm test`) and 24 pgTAP database tests (`npm run test:db`).
+- **Test suite:** Vitest unit tests (`npm test`) and 31 pgTAP database tests (`npm run test:db`).
 - **Feed cleanup:** web searches drop listing pages (category, tag, topic, author, archive, search and section pages, homepages), and stored ones are hidden on `/feed` and the dashboard tile; spinner and error message on "Ingest"; "Papers" labels renamed to "Sources"; dashboard tile renamed "Manual Source Upload".
 - **Feed articles only + signals** (018): web results need a publish date (Jina date field, URL, or a byline date near the top of the page), which is now stored and shown. Each refresh classifies unclassified new/reviewed items with Groq (title + snippet) into a signal type (funding, partnership, acquisition, product launch, offtake/supply, capacity, regulatory, setback, research, market analysis, other) plus a one-line note; `/feed` filters by signal. Refresh reports added / skipped / classified counts.
 - **Signals follow articles into the library** (019): ingesting a feed item copies its signal and note onto the source (classifying it on the spot if the refresh hadn't); shown as a badge on library cards and an editable "Signal" picker plus "What happened" note on the source page. The migration backfills sources already ingested from classified feed items. Directly captured sources start untagged.
@@ -28,6 +28,11 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Re-extract on `/maintenance`** now covers every source extracted before this, to collect brands, categories and routes.
 
 - **Competitive Intelligence page** (`/competitive-intelligence`, in the nav): a placeholder listing the planned GRAS scraper and competitor sitemap monitor.
+- **Market intel on product pages** (021):
+  - **Market:** a size range across recent estimates, plus forecast, growth rate (CAGR) and main regions, with the largest region highlighted. A table lists every estimate with its publisher and link. When the product itself has no published size, its parent category is used and labelled as category-level.
+  - **Suppliers / buyers / developers** (`companies` + `product_companies`) and **applications** (`product_applications`), each with an evidence link, removable with ×. Companies can also be added by hand.
+  - **Where the data comes from:** "Research market" on each product page runs an on-demand web research pass (market-report wires, open web, producer and customer pages; at most 8 pages; quote-verified; PubChem "Use and Manufacturing" for compounds with a CID). Ingest also captures companies and applications named in each article. `/maintenance` has a bulk run for products rated 1–5.
+  - **Shared page reader:** `src/lib/research/page-reader.ts`, used by both research and the production-route deep dig.
 ## Next
 
 1. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds.
@@ -54,6 +59,8 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   3. On a product with a wrong description (e.g. the Sweelin page), click Refresh.
 
   Existing products keep their current header until a source is re-extracted.
+- **Market research needs live checking:** run Research market on a well-known product (e.g. rebaudioside M) and a niche one (Sweelin). Check that estimates, companies and applications appear with sensible evidence. Market-report press releases vary a lot in quality; if a publisher is consistently junk, it can be excluded.
+- **Research cost:** each run is up to about 10 Groq calls and 8 page reads, a few minutes on the free tier. The `/maintenance` bulk run takes that long per rated product.
 - **Deep dig cost:** each ingest now makes up to 5 extra page reads and Groq calls after the response, which adds to Groq free-tier time and the Vercel `maxDuration` concern below.
 - **Listing-page filter:** it judges by URL patterns and titles. If a category page still gets through, send the URL so its pattern can be added. A WordPress category nested two levels deep (`/category/a/b/`) is let through on purpose: GEN files real articles at `/topics/<area>/<slug>/`.
 - **Hosting:** which Vercel plan? Several routes set `maxDuration` 300, and free-tier compound extraction runs well past that.

@@ -1,20 +1,36 @@
 import Link from 'next/link';
 
+import { AddCompanyForm } from '@/components/product/add-company-form';
 import { AliasList, type AliasItem } from '@/components/product/alias-list';
 import { DelistButton } from '@/components/product/delist-button';
+import { EvidenceLink } from '@/components/product/evidence-link';
 import { MarketPicker } from '@/components/product/market-picker';
 import { MoleculeClassPicker } from '@/components/product/molecule-class-picker';
 import { ProductNoteEditor } from '@/components/product/product-note-editor';
 import { RefreshDescriptionButton } from '@/components/product/refresh-description-button';
+import { RemoveButton } from '@/components/product/remove-button';
+import { ResearchButton } from '@/components/product/research-button';
 import { PageShell } from '@/components/ui/page-shell';
 import { countNameUsage } from '@/lib/compound-names';
 import {
+  APPLICATION_CATEGORIES,
+  APPLICATION_CATEGORY_LABELS,
+  COMPANY_ROLES,
+  COMPANY_ROLE_DEFINITIONS,
+  COMPANY_ROLE_LABELS,
   PRODUCTION_METHOD_DEFINITIONS,
   PRODUCTION_METHOD_LABELS,
   type ProductionMethod,
 } from '@/lib/constants';
 import { normalizeName } from '@/lib/pubchem';
 import { refreshReference } from '@/lib/product-reference';
+import {
+  formatPctRange,
+  formatUsdM,
+  formatUsdRange,
+  formatYears,
+  summarizeMarket,
+} from '@/lib/research/market-summary';
 import { createClient } from '@/lib/supabase/server';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -52,10 +68,12 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
     );
   }
 
-  const [references, aliasRows] = await Promise.all([
+  const [references, aliasRows, intel] = await Promise.all([
     loadReferencingSources(supabase, id),
     loadAliases(supabase, id),
+    loadMarketIntel(supabase, id),
   ]);
+  const market = summarizeMarket(intel.estimates);
 
   // Look the description up on first visit and cache it. null = never looked
   // up; '' = looked up, nothing found. A wrong one is replaced with Refresh.
@@ -123,6 +141,128 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
       </div>
 
       <div className="mt-6">
+        <h2 className="flex flex-wrap items-baseline gap-3 text-sm font-semibold tracking-tight text-muted">
+          Market
+          <ResearchButton productId={product.id} researched={product.researched_at !== null} />
+          {product.researched_at ? (
+            <span className="text-xs font-normal">
+              Researched {new Date(product.researched_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            </span>
+          ) : null}
+        </h2>
+        {product.research_status === 'failed' && product.research_error ? (
+          <p className="mt-2 text-xs text-red-400">Last research failed: {product.research_error}</p>
+        ) : null}
+        {market ? (
+          <div className="mt-2 rounded-lg border border-border bg-surface p-4">
+            {market.categoryLabel ? (
+              <p className="mb-2 text-xs text-yellow-300">
+                Category-level figures for &ldquo;{market.categoryLabel}&rdquo;: no market size is published for
+                this product itself.
+              </p>
+            ) : null}
+            <p className="text-sm text-foreground">
+              {market.current ? (
+                <>
+                  <span className="text-lg font-semibold">{formatUsdRange(market.current)}</span>
+                  {market.currentYears ? <span className="text-muted"> in {formatYears(market.currentYears)}</span> : null}
+                </>
+              ) : (
+                <span className="text-muted">No USD market size stated</span>
+              )}
+              {market.forecast ? (
+                <>
+                  {' → '}
+                  <span className="font-semibold">{formatUsdRange(market.forecast)}</span>
+                  {market.forecastYears ? <span className="text-muted"> by {formatYears(market.forecastYears)}</span> : null}
+                </>
+              ) : null}
+              {market.cagr ? (
+                <>
+                  {' · '}
+                  <span className="font-semibold">{formatPctRange(market.cagr)}</span>
+                  <span className="text-muted"> CAGR</span>
+                </>
+              ) : null}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Range across {market.count} {market.count === 1 ? 'estimate' : 'estimates'}; report firms define markets
+              differently, so figures aren&apos;t averaged.
+            </p>
+            {market.regions.length > 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted">Main markets</span>
+                {market.regions.slice(0, 8).map((r) => (
+                  <span
+                    key={r}
+                    className={`rounded-full border px-2 py-0.5 text-xs ${
+                      r.toLowerCase() === market.largestRegion?.toLowerCase()
+                        ? 'border-accent/60 font-medium text-accent'
+                        : 'border-border text-foreground'
+                    }`}
+                    title={r.toLowerCase() === market.largestRegion?.toLowerCase() ? 'Largest region' : undefined}
+                  >
+                    {r}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            <details className="mt-3">
+              <summary className="cursor-pointer text-xs text-muted hover:text-foreground">
+                All estimates ({intel.estimates.length})
+              </summary>
+              <div className="mt-2 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-muted">
+                    <tr>
+                      <th className="py-1 pr-3 font-normal">Publisher</th>
+                      <th className="py-1 pr-3 font-normal">Size</th>
+                      <th className="py-1 pr-3 font-normal">Forecast</th>
+                      <th className="py-1 pr-3 font-normal">CAGR</th>
+                      <th className="py-1 pr-3 font-normal">Regions</th>
+                      <th className="py-1 font-normal">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {intel.estimates.map((e) => (
+                      <tr key={e.id} className="border-t border-border/50 align-top" title={e.quote ?? undefined}>
+                        <td className="py-1 pr-3">
+                          {e.publisher ?? '—'}
+                          {e.published_year ? <span className="text-muted"> ({e.published_year})</span> : null}
+                          {e.scope === 'category' ? <span className="text-yellow-300"> · category</span> : null}
+                        </td>
+                        <td className="py-1 pr-3">
+                          {e.base_value_usd_m !== null
+                            ? `${formatUsdM(e.base_value_usd_m)}${e.base_year ? ` (${e.base_year})` : ''}`
+                            : (e.value_original ?? '—')}
+                        </td>
+                        <td className="py-1 pr-3">
+                          {e.forecast_value_usd_m !== null
+                            ? `${formatUsdM(e.forecast_value_usd_m)}${e.forecast_year ? ` (${e.forecast_year})` : ''}`
+                            : '—'}
+                        </td>
+                        <td className="py-1 pr-3">{e.cagr_pct !== null ? `${e.cagr_pct}%` : '—'}</td>
+                        <td className="py-1 pr-3">{e.geographies.join(', ') || '—'}</td>
+                        <td className="py-1">
+                          <EvidenceLink sourceId={null} sourceTitle={null} url={e.evidence_url} quote={e.quote} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-muted">
+            {product.researched_at
+              ? 'No published market size found for this product or its category.'
+              : 'Not researched yet. Research looks for market size, growth rate and main regions, plus suppliers, buyers and applications.'}
+          </p>
+        )}
+      </div>
+
+      <div className="mt-6">
         <h2 className="text-sm font-semibold tracking-tight text-muted">Also known as</h2>
         <div className="mt-2">
           <AliasList
@@ -153,6 +293,89 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
             No production route found yet. Routes are looked for when a source is ingested or re-extracted.
           </p>
         )}
+      </div>
+
+      <div className="mt-6">
+        <h2 className="text-sm font-semibold tracking-tight text-muted">Applications</h2>
+        {intel.applications.length > 0 ? (
+          <div className="mt-2 space-y-2">
+            {APPLICATION_CATEGORIES.filter((c) => intel.applications.some((a) => a.category === c)).map((category) => (
+              <div key={category}>
+                <h3 className="text-xs text-muted">{APPLICATION_CATEGORY_LABELS[category]}</h3>
+                <ul className="mt-1 space-y-0.5">
+                  {intel.applications
+                    .filter((a) => a.category === category)
+                    .map((a) => (
+                      <li key={a.id} className="flex items-baseline gap-2 text-sm">
+                        <span>{a.application}</span>
+                        <span className="text-xs text-muted">
+                          <EvidenceLink
+                            sourceId={a.source_id}
+                            sourceTitle={intel.sourceTitles.get(a.source_id ?? '') ?? null}
+                            url={a.evidence_url}
+                            quote={a.quote}
+                          />
+                        </span>
+                        <RemoveButton
+                          url={`/api/product-ideas/${product.id}/applications/${a.id}`}
+                          label="Remove this application"
+                        />
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-muted">None found yet. Collected from ingested sources and market research.</p>
+        )}
+      </div>
+
+      <div className="mt-6">
+        <h2 className="text-sm font-semibold tracking-tight text-muted">Suppliers and buyers</h2>
+        {intel.companies.length > 0 ? (
+          <div className="mt-2 grid gap-4 sm:grid-cols-3">
+            {COMPANY_ROLES.map((role) => {
+              const list = intel.companies.filter((c) => c.role === role);
+              return (
+                <div key={role}>
+                  <h3 className="text-xs text-muted" title={COMPANY_ROLE_DEFINITIONS[role]}>
+                    {COMPANY_ROLE_LABELS[role]}s ({list.length})
+                  </h3>
+                  {list.length > 0 ? (
+                    <ul className="mt-1 space-y-1.5">
+                      {list.map((c) => (
+                        <li key={c.id} className="text-sm">
+                          <span className="flex items-baseline gap-2">
+                            <span className="font-medium">{c.companyName}</span>
+                            <RemoveButton
+                              url={`/api/product-ideas/${product.id}/companies/${c.id}`}
+                              label={`Remove ${c.companyName} as ${COMPANY_ROLE_LABELS[role].toLowerCase()}`}
+                            />
+                          </span>
+                          <span className="block text-xs text-muted">
+                            {c.detail ? `${c.detail} · ` : null}
+                            <EvidenceLink
+                              sourceId={c.source_id}
+                              sourceTitle={intel.sourceTitles.get(c.source_id ?? '') ?? null}
+                              url={c.evidence_url}
+                              quote={c.quote}
+                            />
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-xs text-muted">None yet</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-muted">None found yet. Collected from ingested sources and market research.</p>
+        )}
+        <AddCompanyForm productId={product.id} />
       </div>
 
       <div className="mt-6">
@@ -221,11 +444,58 @@ async function loadProduct(supabase: Supabase, id: string) {
   const { data } = await supabase
     .from('product_ideas')
     .select(
-      'id, name, notes, reference_extract, reference_url, reference_source, market, molecule_class, product_name_pinned',
+      'id, name, notes, reference_extract, reference_url, reference_source, market, molecule_class, product_name_pinned, research_status, research_error, researched_at',
     )
     .eq('id', id)
     .maybeSingle();
   return data;
+}
+
+async function loadMarketIntel(supabase: Supabase, productId: string) {
+  const [estimates, companies, applications] = await Promise.all([
+    supabase
+      .from('market_estimates')
+      .select('*')
+      .eq('product_idea_id', productId)
+      .order('published_year', { ascending: false, nullsFirst: false }),
+    supabase
+      .from('product_companies')
+      .select('id, company_id, role, detail, source_id, evidence_url, quote')
+      .eq('product_idea_id', productId)
+      .order('created_at'),
+    supabase
+      .from('product_applications')
+      .select('id, category, application, source_id, evidence_url, quote')
+      .eq('product_idea_id', productId)
+      .order('created_at'),
+  ]);
+
+  const companyIds = [...new Set((companies.data ?? []).map((c) => c.company_id))];
+  const sourceIds = [
+    ...new Set(
+      [...(companies.data ?? []), ...(applications.data ?? [])]
+        .map((r) => r.source_id)
+        .filter((id): id is string => id !== null),
+    ),
+  ];
+  const [names, titles] = await Promise.all([
+    companyIds.length > 0
+      ? supabase.from('companies').select('id, name').in('id', companyIds)
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+    sourceIds.length > 0
+      ? supabase.from('sources').select('id, title, url').in('id', sourceIds)
+      : Promise.resolve({ data: [] as { id: string; title: string | null; url: string }[] }),
+  ]);
+  const nameById = new Map((names.data ?? []).map((c) => [c.id, c.name]));
+
+  return {
+    estimates: estimates.data ?? [],
+    companies: (companies.data ?? [])
+      .map((c) => ({ ...c, companyName: nameById.get(c.company_id) ?? 'Unknown company' }))
+      .sort((a, b) => a.companyName.localeCompare(b.companyName)),
+    applications: applications.data ?? [],
+    sourceTitles: new Map((titles.data ?? []).map((s) => [s.id, s.title || s.url])),
+  };
 }
 
 async function loadAliases(supabase: Supabase, productId: string) {

@@ -10,6 +10,7 @@ import {
 } from '@/lib/constants';
 import { toVector } from '@/lib/embedding';
 import { refreshDisplayNames, saveAliases } from '@/lib/product-aliases';
+import { saveApplications, saveCompanyLinks } from '@/lib/research';
 import { normalizeName, resolveCompounds, type CompoundLookup } from '@/lib/pubchem';
 import type { Database } from '@/lib/types/database';
 
@@ -158,7 +159,9 @@ async function upsertTopics(
  *
  * Every name the source used is saved as an alias (new products also get
  * their PubChem synonyms), the link records which names this source used,
- * and unpinned product headers are re-picked from that usage.
+ * and unpinned product headers are re-picked from that usage. Companies
+ * (suppliers, buyers, developers) and applications the source names are
+ * added to each product, linked to this source.
  *
  * Links upsert on (source_id, product_idea_id), so re-running extraction on
  * a source updates the links it finds again and leaves any others in place.
@@ -359,6 +362,27 @@ export async function storeCompounds(
       }
     }
   }
+
+  // Suppliers, buyers and applications this source names, per product.
+  const companiesById = new Map<string, Parameters<typeof saveCompanyLinks>[3]>();
+  const applicationsById = new Map<string, Parameters<typeof saveApplications>[2]>();
+  compounds.forEach((compound, i) => {
+    const ideaId = findExisting(compound, lookups[i]);
+    if (!ideaId) return;
+    const quote = compound.context || null;
+    const companies = companiesById.get(ideaId) ?? [];
+    for (const c of compound.companies) {
+      companies.push({ ...c, evidenceUrl: sourceUrl, sourceId, quote, foundBy: 'ingest' });
+    }
+    companiesById.set(ideaId, companies);
+    const applications = applicationsById.get(ideaId) ?? [];
+    for (const a of compound.applications) {
+      applications.push({ ...a, evidenceUrl: sourceUrl, sourceId, quote, foundBy: 'ingest' });
+    }
+    applicationsById.set(ideaId, applications);
+  });
+  for (const [ideaId, companies] of companiesById) await saveCompanyLinks(supabase, userId, ideaId, companies);
+  for (const [ideaId, applications] of applicationsById) await saveApplications(supabase, ideaId, applications);
 
   await refreshDisplayNames(supabase, [...links.keys()]);
 }

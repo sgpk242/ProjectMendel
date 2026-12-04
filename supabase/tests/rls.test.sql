@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(24);
+select plan(31);
 
 -- ------------------------------------------------------------- fixtures ---
 -- Inserted as the table owner, so RLS doesn't apply here.
@@ -37,6 +37,19 @@ insert into source_product_ideas (source_id, product_idea_id, context, relevance
 
 insert into product_aliases (user_id, product_idea_id, alias, alias_normalized, kind) values
   ('11111111-1111-1111-1111-111111111111', 'b0000000-0000-0000-0000-000000000001', 'Reb M', 'reb m', 'abbreviation');
+
+insert into companies (id, user_id, name, name_normalized) values
+  ('d0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Cargill', 'cargill'),
+  ('d0000000-0000-0000-0000-0000000000ff', '22222222-2222-2222-2222-222222222222', 'Other Co', 'other co');
+
+insert into product_companies (product_idea_id, company_id, role, found_by) values
+  ('b0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001', 'supplier', 'research');
+
+insert into product_applications (product_idea_id, category, application, application_normalized, found_by) values
+  ('b0000000-0000-0000-0000-000000000001', 'food_beverage', 'Sugar reduction', 'sugar reduction', 'research');
+
+insert into market_estimates (product_idea_id, base_year, base_value_usd_m, cagr_pct) values
+  ('b0000000-0000-0000-0000-000000000001', 2024, 300, 12);
 
 insert into theses (id, user_id, claim) values
   ('c0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Owner thesis'),
@@ -90,6 +103,21 @@ select throws_ok(
      values ('11111111-1111-1111-1111-111111111111', 'b0000000-0000-0000-0000-0000000000ff', 'stolen', 'stolen', 'name') $$,
   '42501', null, 'cannot add an alias to another user''s compound'
 );
+select lives_ok(
+  $$ insert into product_companies (product_idea_id, company_id, role, found_by)
+     values ('b0000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-000000000001', 'buyer', 'manual') $$,
+  'owner can link their company to their compound (021)'
+);
+select throws_ok(
+  $$ insert into product_companies (product_idea_id, company_id, role, found_by)
+     values ('b0000000-0000-0000-0000-000000000002', 'd0000000-0000-0000-0000-0000000000ff', 'buyer', 'manual') $$,
+  '42501', null, 'cannot link another user''s company to own compound'
+);
+select throws_ok(
+  $$ insert into product_applications (product_idea_id, category, application, application_normalized, found_by)
+     values ('b0000000-0000-0000-0000-0000000000ff', 'pharma', 'x', 'x', 'manual') $$,
+  '42501', null, 'cannot add an application to another user''s compound'
+);
 select throws_ok(
   $$ insert into thesis_sources (thesis_id, source_id, stance)
      values ('c0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000003', 'context') $$,
@@ -107,6 +135,8 @@ set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", 
 select is((select count(*)::int from theses), 1, 'other user sees only their own thesis');
 select is((select count(*)::int from source_product_ideas), 0, 'other user sees none of the owner''s compound links');
 select is((select count(*)::int from product_aliases), 0, 'other user sees none of the owner''s aliases');
+select is((select count(*)::int from product_companies), 0, 'other user sees none of the owner''s suppliers and buyers');
+select is((select count(*)::int from market_estimates), 0, 'other user sees none of the owner''s market estimates');
 
 update source_product_ideas set context = 'hijacked';
 
@@ -146,6 +176,14 @@ select is(
 select is(
   (select product_idea_id from product_aliases where alias_normalized = 'reb m'),
   'b0000000-0000-0000-0000-000000000002'::uuid, 'merge moves the absorbed row''s aliases to the survivor'
+);
+select is(
+  (select count(*)::int from product_companies where product_idea_id = 'b0000000-0000-0000-0000-000000000002'),
+  2, 'merge moves suppliers and buyers to the survivor'
+);
+select is(
+  (select count(*)::int from market_estimates where product_idea_id = 'b0000000-0000-0000-0000-000000000002'),
+  1, 'merge moves market estimates to the survivor'
 );
 
 -- ------------------------------------------------- uniqueness (012) ---

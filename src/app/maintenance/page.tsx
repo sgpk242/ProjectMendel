@@ -2,6 +2,7 @@ import { CompoundMergeReview } from '@/components/maintenance/compound-merge-rev
 import { MarketTagRunner } from '@/components/maintenance/market-tag-runner';
 import { MoleculeClassRunner } from '@/components/maintenance/molecule-class-runner';
 import { ReextractRunner } from '@/components/maintenance/reextract-runner';
+import { ResearchRunner } from '@/components/maintenance/research-runner';
 import { buildMergePlan } from '@/lib/compound-merge';
 import { PageShell } from '@/components/ui/page-shell';
 import { createClient } from '@/lib/supabase/server';
@@ -29,9 +30,14 @@ export default async function MaintenancePage() {
 
   const mergePlan = await buildMergePlan(supabase);
 
-  const [{ count: untaggedCount }, { count: unclassifiedCount }] = await Promise.all([
+  const [{ count: untaggedCount }, { count: unclassifiedCount }, { count: unresearchedCount }] = await Promise.all([
     supabase.from('product_ideas').select('id', { count: 'exact', head: true }).is('market', null),
     supabase.from('product_ideas').select('id', { count: 'exact', head: true }).is('molecule_class', null),
+    supabase
+      .from('product_ideas')
+      .select('id', { count: 'exact', head: true })
+      .gte('interest_rating', 1)
+      .is('researched_at', null),
   ]);
 
   return (
@@ -73,6 +79,19 @@ export default async function MaintenancePage() {
         </p>
         <div className="mt-4">
           <MoleculeClassRunner unclassified={unclassifiedCount ?? 0} />
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-lg border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold tracking-tight">Research rated products</h2>
+        <p className="mt-1 text-sm text-muted">
+          Researches market size, growth rate and main regions, suppliers and buyers, and applications from
+          the web for each product you&apos;ve rated 1–5 that hasn&apos;t been researched yet, highest-rated
+          first. Each product takes a few minutes on Groq&apos;s free tier. A product whose research fails
+          is skipped; use Research again on its page.
+        </p>
+        <div className="mt-4">
+          <ResearchRunner pending={unresearchedCount ?? 0} />
         </div>
       </section>
 

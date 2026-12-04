@@ -1,6 +1,9 @@
 import Groq, { APIConnectionTimeoutError, APIError } from 'groq-sdk';
 
 import {
+  APPLICATION_CATEGORIES,
+  COMPANY_ROLES,
+  COMPANY_ROLE_DEFINITIONS,
   COMPOUND_MARKETS,
   COMPOUND_MARKET_DEFINITIONS,
   MOLECULE_CLASSES,
@@ -8,6 +11,8 @@ import {
   PRODUCTION_METHODS,
   PRODUCTION_METHOD_DEFINITIONS,
   SOURCE_TYPE_LABELS,
+  type ApplicationCategory,
+  type CompanyRole,
   type CompoundMarket,
   type MoleculeClass,
   type ProductionMethod,
@@ -32,7 +37,7 @@ const REQUEST_SHARE = 0.85;
 const OUTPUT_SHARE = 0.4;
 const MAX_OUTPUT_TOKENS = 6144;
 /** System prompt (with class and production-route definitions) + document header, rounded up. */
-const PROMPT_TOKENS = 1600;
+const PROMPT_TOKENS = 1900;
 /** Conservative: dense scientific text can run close to 3 chars/token. */
 const CHARS_PER_TOKEN = 3;
 /**
@@ -117,7 +122,7 @@ class OutputCutOffError extends Error {
 const SYSTEM_PROMPT = `You extract biomanufacturing compounds and products from one excerpt of a longer document. The document may be a scientific paper, company press release, white paper, news article, report, or blog post. The excerpt is split into passages, each starting with a marker like [[chunk 12]].
 
 Return a JSON object: { "compounds": [ ... ] }. Each compound:
-{ "name": string, "aliases": string[], "brands": string[], "description": string, "context": string, "relevanceScore": number 0.0-1.0, "chunkIndex": number, "market": "industrial" | "pharma" | "both", "moleculeClass": string, "production": { "method": string, "detail": string } | null }
+{ "name": string, "aliases": string[], "brands": string[], "description": string, "context": string, "relevanceScore": number 0.0-1.0, "chunkIndex": number, "market": "industrial" | "pharma" | "both", "moleculeClass": string, "production": { "method": string, "detail": string } | null, "companies": [{ "name": string, "role": string, "detail": string }], "applications": [{ "category": string, "application": string }] }
 
 Rules:
 - Only use the document's own substantive content: for papers, the introduction, methods, results and discussion; for press releases, news, white papers and blogs, the announcement or analysis itself.
@@ -132,6 +137,8 @@ Rules:
 - "market": the compound's main commercial market in general, not just in this document. "industrial" = ${COMPOUND_MARKET_DEFINITIONS.industrial}; "pharma" = ${COMPOUND_MARKET_DEFINITIONS.pharma}; "both" = ${COMPOUND_MARKET_DEFINITIONS.both}.
 - "moleculeClass": one of ${MOLECULE_CLASSES.map((c) => `"${c}" (${MOLECULE_CLASS_DEFINITIONS[c]})`).join('; ')}.
 - "production": how THIS text says the compound is made, or null if the text doesn't say. "method" is one of ${PRODUCTION_METHODS.map((m) => `"${m}" (${PRODUCTION_METHOD_DEFINITIONS[m]})`).join('; ')}. "detail": the specifics in a few words (organism, host, feedstock or plant), e.g. "expressed in Komagataella phaffii". Don't guess from general knowledge.
+- "companies": companies THIS text names as making or selling it, buying or using it, or developing it. "role" is one of ${COMPANY_ROLES.map((r) => `"${r}" (${COMPANY_ROLE_DEFINITIONS[r]})`).join('; ')}. "detail": a few words, e.g. "offtake agreement". Empty array if none.
+- "applications": what THIS text says it's used for. "category" is one of ${APPLICATION_CATEGORIES.map((c) => `"${c}"`).join(', ')}; "application" a short phrase, e.g. "sugar reduction in soft drinks". Empty array if none.
 - If there are none, return { "compounds": [] }.
 
 Respond with ONLY valid JSON — no markdown fences, no commentary.`;
@@ -266,6 +273,8 @@ async function extractFromBatch(
           ? (c.moleculeClass as MoleculeClass)
           : null,
         production: parseProduction(c.production),
+        companies: parseCompanies(c.companies),
+        applications: parseApplications(c.applications),
       };
     })
     .filter((c) => c.name.length > 0);
@@ -423,6 +432,8 @@ export function mergeCompounds(all: CompoundSuggestion[]): CompoundSuggestion[] 
       brands: dedupeStrings([...prev.brands, ...c.brands]),
       moleculeClass: prev.moleculeClass ?? c.moleculeClass,
       production: prev.production ?? c.production,
+      companies: dedupeBy([...prev.companies, ...c.companies], (x) => `${x.name.toLowerCase()}|${x.role}`),
+      applications: dedupeBy([...prev.applications, ...c.applications], (x) => x.application.toLowerCase()),
       description: c.description.length > prev.description.length ? c.description : prev.description,
       context: best.context,
       relevanceScore: best.relevanceScore,
@@ -481,6 +492,45 @@ function parseJsonObject(text: string): unknown {
       throw new Error('Groq response was not valid JSON');
     }
   }
+}
+
+function dedupeBy<T>(values: T[], key: (value: T) => string): T[] {
+  const seen = new Set<string>();
+  return values.filter((v) => {
+    const k = key(v);
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+function objects(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value)
+    ? value.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null)
+    : [];
+}
+
+/** Companies with a name and a known role. */
+export function parseCompanies(value: unknown): CompoundSuggestion['companies'] {
+  return objects(value)
+    .filter((c) => typeof c.name === 'string' && c.name.trim() && COMPANY_ROLES.includes(c.role as CompanyRole))
+    .map((c) => ({
+      name: (c.name as string).trim().slice(0, 120),
+      role: c.role as CompanyRole,
+      detail: typeof c.detail === 'string' && c.detail.trim() ? c.detail.trim().slice(0, 200) : null,
+    }));
+}
+
+/** Applications with a known category and some text. */
+export function parseApplications(value: unknown): CompoundSuggestion['applications'] {
+  return objects(value)
+    .filter(
+      (a) =>
+        typeof a.application === 'string' &&
+        a.application.trim() &&
+        APPLICATION_CATEGORIES.includes(a.category as ApplicationCategory),
+    )
+    .map((a) => ({ category: a.category as ApplicationCategory, application: (a.application as string).trim().slice(0, 120) }));
 }
 
 function stringList(value: unknown): string[] {

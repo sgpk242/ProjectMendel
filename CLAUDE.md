@@ -82,6 +82,11 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-11-16 | GRAS notice scraping deferred to the roadmap | Logged as a next step |
 | 2026-11-16 | Major decisions are logged in CLAUDE.md as they're made, not only on request | Keep the log current |
 | 2026-12-04 | Competitive Intelligence page created as the home for competitor tools (GRAS scraper, sitemap monitor); GRAS moved off the feed | Competitor tracking is a separate workflow from source discovery |
+| 2026-12-04 | Product market intel (market size, suppliers / buyers / developers, applications) researched on demand per product (plus a `/maintenance` bulk run for rated products), not at ingest; every item quote-verified against its page; at most 8 pages per run (021) | Groq free-tier budget; report figures and company claims need evidence |
+| 2026-12-04 | Market size shown as the range across recent estimates (last 3 years), never averaged; each estimate listed with publisher and link; parent-category figures used and labelled when the product has none | Report firms define markets differently; niche compounds rarely have their own report |
+| 2026-12-04 | `companies` is its own owner-scoped table (matched on a normalized name, legal suffixes dropped), shared by products and future structured events | One company across products and events |
+| 2026-12-04 | Suppliers and buyers found by ingest or research go straight onto the product page (removable), not into a review queue | Every entry carries its evidence; review queues pile up |
+| 2026-12-04 | Page reading + quote verification shared in `src/lib/research/page-reader.ts` | Production routes and market research use the same "only what the page says" check |
 
 ## Working with me
 

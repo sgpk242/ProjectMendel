@@ -7,6 +7,8 @@ import {
   extractCompounds,
   mergeCompounds,
   mergeMarkets,
+  parseApplications,
+  parseCompanies,
   parseProduction,
   summarizeFailures,
   tokenBudget,
@@ -96,7 +98,7 @@ describe('tokenBudget', () => {
   it('keeps one free-tier request well under 8000 tokens', () => {
     const b = tokenBudget(8000);
     expect(b.concurrency).toBe(1);
-    expect(b.maxTokens + 1600 + b.batchChars / 3).toBeLessThanOrEqual(8000 * 0.85 + 1);
+    expect(b.maxTokens + 1900 + b.batchChars / 3).toBeLessThanOrEqual(8000 * 0.85 + 1);
   });
   it('allows bigger batches and parallelism on higher tiers, within the cap', () => {
     const b = tokenBudget(250_000);
@@ -175,6 +177,8 @@ describe('mergeCompounds', () => {
     brands: [],
     moleculeClass: null,
     production: null,
+    companies: [],
+    applications: [],
   };
 
   it('unions brands and keeps the first class and production route', () => {
@@ -192,5 +196,51 @@ describe('mergeCompounds', () => {
     expect(merged[0].brands).toEqual(['Sweelin', 'Sweelin Pro']);
     expect(merged[0].moleculeClass).toBe('protein');
     expect(merged[0].production?.method).toBe('precision_fermentation');
+  });
+});
+
+describe('parseCompanies / parseApplications', () => {
+  const base = {
+    description: '',
+    context: '',
+    relevanceScore: 0.5,
+    chunkIndex: 0,
+    market: null,
+    aliases: [],
+    brands: [],
+    moleculeClass: null,
+    production: null,
+    companies: [],
+    applications: [],
+  };
+
+  it('keeps entries with known roles and categories', () => {
+    expect(
+      parseCompanies([
+        { name: ' Oobli ', role: 'supplier', detail: '' },
+        { name: 'Ingredion', role: 'buyer', detail: 'distribution deal' },
+        { name: 'X', role: 'investor' },
+        { role: 'buyer' },
+      ]),
+    ).toEqual([
+      { name: 'Oobli', role: 'supplier', detail: null },
+      { name: 'Ingredion', role: 'buyer', detail: 'distribution deal' },
+    ]);
+    expect(
+      parseApplications([
+        { category: 'food_beverage', application: 'sugar reduction' },
+        { category: 'rockets', application: 'fuel' },
+      ]),
+    ).toEqual([{ category: 'food_beverage', application: 'sugar reduction' }]);
+    expect(parseCompanies('nope')).toEqual([]);
+  });
+
+  it('merges companies and applications across batches', () => {
+    const merged = mergeCompounds([
+      { ...base, name: 'brazzein', companies: [{ name: 'Oobli', role: 'supplier', detail: null }], applications: [{ category: 'food_beverage', application: 'Sugar reduction' }] },
+      { ...base, name: 'Brazzein', companies: [{ name: 'oobli', role: 'supplier', detail: 'x' }, { name: 'Ingredion', role: 'buyer', detail: null }], applications: [{ category: 'food_beverage', application: 'sugar reduction' }] },
+    ]);
+    expect(merged[0].companies.map((c) => c.name)).toEqual(['Oobli', 'Ingredion']);
+    expect(merged[0].applications).toHaveLength(1);
   });
 });
