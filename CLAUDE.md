@@ -87,6 +87,8 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-04 | `companies` is its own owner-scoped table (matched on a normalized name, legal suffixes dropped), shared by products and future structured events | One company across products and events |
 | 2026-12-04 | Suppliers and buyers found by ingest or research go straight onto the product page (removable), not into a review queue | Every entry carries its evidence; review queues pile up |
 | 2026-12-04 | Page reading + quote verification shared in `src/lib/research/page-reader.ts` | Production routes and market research use the same "only what the page says" check |
+| 2026-12-10 | `/products` is the home for triaging and comparing products (search over aliases, rate inline, restore de-listed); every non-de-listed compound links to its product page | Unrated compounds were only reachable from their source; de-listing couldn't be undone |
+| 2026-12-10 | A product's sources are shown as an activity timeline (publish date, else capture date; signal badge; the source's quote about the product) | See what's happening to a compound over time, not just which articles mention it |
 
 ## Working with me
 

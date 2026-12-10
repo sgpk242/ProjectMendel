@@ -1,6 +1,6 @@
 # Mendel progress
 
-Last updated: 2026-12-04
+Last updated: 2026-12-10
 
 Updated by Claude at each milestone. Durable rules and the decisions log live in `CLAUDE.md`.
 
@@ -33,6 +33,13 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Suppliers / buyers / developers** (`companies` + `product_companies`) and **applications** (`product_applications`), each with an evidence link, removable with ×. Companies can also be added by hand.
   - **Where the data comes from:** "Research market" on each product page runs an on-demand web research pass (market-report wires, open web, producer and customer pages; at most 8 pages; quote-verified; PubChem "Use and Manufacturing" for compounds with a CID). Ingest also captures companies and applications named in each article. `/maintenance` has a bulk run for products rated 1–5.
   - **Shared page reader:** `src/lib/research/page-reader.ts`, used by both research and the production-route deep dig.
+- **Products page and product page workflow:**
+  - **`/products`** (in the nav): every product, searchable by any name, brand or abbreviation; filters for rated / unrated / de-listed, market and category; sortable by interest, market size, growth rate, suppliers and buyers, sources and last activity; rate inline; restore de-listed products.
+  - **Product page:**
+    - rate it there, or Re-list it if de-listed;
+    - a summary strip at the top: market size, growth rate, suppliers / buyers, sources and last activity, with Notes moved up beside it;
+    - sources become an **Activity** timeline: date, signal badge, what each source said about the product and its production route, newest first, filterable by signal.
+  - **Source pages** link every compound to its product page, not only rated ones; de-listed compounds stay unlinked.
 ## Next
 
 1. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds.
@@ -46,6 +53,18 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
    - how often to fetch (needs scheduled jobs, so it relates to item 3, scheduled feed refresh);
    - sitemap index and `lastmod` handling;
    - how to show and triage the diffs.
+8. **Product pages, next steps** (from the 2026-12-08 review):
+   - **company pages** (`/company/[id]`), with supplier and buyer names linking to them;
+   - **link theses to products**, and "New thesis about this product";
+   - **watch a product:** one click creates a Commercial feed query for its names;
+   - **curation:**
+     - delete or add a market estimate;
+     - edit or remove a production route;
+     - edit the description;
+     - "Same as…" manual merge;
+   - **expert brief:** facts, uncertainties and questions to ask, copyable as Markdown;
+   - **research freshness:** show "running" after a reload, a stale badge after 90 days, optional automatic re-research on new commercial signals;
+   - **radar:** show the market range, growth rate and new activity.
 
 ## Open questions
 

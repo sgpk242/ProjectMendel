@@ -1,9 +1,11 @@
 import Link from 'next/link';
 
+import { ActivityTimeline, type ActivityItem } from '@/components/product/activity-timeline';
 import { AddCompanyForm } from '@/components/product/add-company-form';
 import { AliasList, type AliasItem } from '@/components/product/alias-list';
-import { DelistButton } from '@/components/product/delist-button';
+import { DelistButton, RelistButton } from '@/components/product/delist-button';
 import { EvidenceLink } from '@/components/product/evidence-link';
+import { InterestRating } from '@/components/product/interest-rating';
 import { MarketPicker } from '@/components/product/market-picker';
 import { MoleculeClassPicker } from '@/components/product/molecule-class-picker';
 import { ProductNoteEditor } from '@/components/product/product-note-editor';
@@ -20,8 +22,8 @@ import {
   COMPANY_ROLE_LABELS,
   PRODUCTION_METHOD_DEFINITIONS,
   PRODUCTION_METHOD_LABELS,
-  type ProductionMethod,
 } from '@/lib/constants';
+import { activityDate, sortActivity } from '@/lib/product-activity';
 import { normalizeName } from '@/lib/pubchem';
 import { refreshReference } from '@/lib/product-reference';
 import {
@@ -109,11 +111,73 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
           <p className="text-sm text-muted">Product Details</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">{product.name}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-muted">Interest</span>
+              {product.interest_rating === 0 ? (
+                <span className="text-xs text-muted">De-listed</span>
+              ) : (
+                <InterestRating productId={product.id} rating={product.interest_rating} />
+              )}
+            </div>
             <MarketPicker productId={product.id} market={product.market} />
             <MoleculeClassPicker productId={product.id} moleculeClass={product.molecule_class} />
           </div>
         </div>
-        <DelistButton productId={product.id} />
+        {product.interest_rating === 0 ? (
+          <RelistButton productId={product.id} />
+        ) : (
+          <DelistButton productId={product.id} />
+        )}
+      </div>
+
+      <dl className="mt-5 grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface p-3 text-sm sm:grid-cols-4">
+        <div>
+          <dt className="text-xs text-muted">Market size</dt>
+          <dd className="mt-0.5">
+            {market?.current ? (
+              <>
+                {formatUsdRange(market.current)}
+                {market.categoryLabel ? <span className="text-xs text-yellow-300"> (category)</span> : null}
+              </>
+            ) : (
+              <span className="text-muted">{product.researched_at ? 'Not found' : 'Not researched'}</span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Growth (CAGR)</dt>
+          <dd className="mt-0.5">{market?.cagr ? formatPctRange(market.cagr) : <span className="text-muted">—</span>}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Suppliers / buyers</dt>
+          <dd className="mt-0.5">
+            {intel.companies.filter((c) => c.role === 'supplier').length} /{' '}
+            {intel.companies.filter((c) => c.role === 'buyer').length}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">Sources · last activity</dt>
+          <dd className="mt-0.5">
+            {references.length}
+            {references.length > 0 ? (
+              <span className="text-muted">
+                {' · '}
+                {new Date(`${activityDate(references[0])}T00:00:00`).toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}
+              </span>
+            ) : null}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="mt-5">
+        <h2 className="text-sm font-semibold tracking-tight text-muted">Notes</h2>
+        <div className="mt-2">
+          <ProductNoteEditor productId={product.id} notes={product.notes} />
+        </div>
       </div>
 
       <div className="mt-6">
@@ -379,72 +443,18 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
       </div>
 
       <div className="mt-6">
-        <h2 className="text-sm font-semibold tracking-tight text-muted">
-          Sources referencing this compound
-        </h2>
-        <div className="mt-2">
-          {references.length > 0 ? (
-            <ul className="space-y-3">
-              {references.map((s) => (
-                <li key={s.id}>
-                  <Link href={`/source/${s.id}`} className="text-sm text-accent hover:underline">
-                    {s.title || 'Untitled'}
-                  </Link>
-                  {s.production_method ? (
-                    <p className="mt-0.5 text-xs text-muted">
-                      <span className="text-foreground/90">
-                        {PRODUCTION_METHOD_LABELS[s.production_method]}
-                      </span>
-                      {s.production_detail ? ` — ${s.production_detail}` : null}
-                      {s.production_evidence_url ? (
-                        <>
-                          {' · '}
-                          <a
-                            href={s.production_evidence_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="hover:text-accent hover:underline"
-                          >
-                            {evidenceLabel(s.production_evidence_url, s.url)} ↗
-                          </a>
-                        </>
-                      ) : null}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted">No sources reference this compound.</p>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-6">
-        <h2 className="text-sm font-semibold tracking-tight text-muted">Notes</h2>
-        <div className="mt-2">
-          <ProductNoteEditor productId={product.id} notes={product.notes} />
-        </div>
+        <h2 className="text-sm font-semibold tracking-tight text-muted">Activity</h2>
+        <ActivityTimeline items={references} />
       </div>
     </PageShell>
   );
-}
-
-/** "the article" when the route came from the source itself, else the page's host. */
-function evidenceLabel(evidenceUrl: string, sourceUrl: string): string {
-  if (evidenceUrl === sourceUrl) return 'from the article';
-  try {
-    return `from ${new URL(evidenceUrl).hostname.replace(/^www\./, '')}`;
-  } catch {
-    return 'evidence';
-  }
 }
 
 async function loadProduct(supabase: Supabase, id: string) {
   const { data } = await supabase
     .from('product_ideas')
     .select(
-      'id, name, notes, reference_extract, reference_url, reference_source, market, molecule_class, product_name_pinned, research_status, research_error, researched_at',
+      'id, name, notes, interest_rating, reference_extract, reference_url, reference_source, market, molecule_class, product_name_pinned, research_status, research_error, researched_at',
     )
     .eq('id', id)
     .maybeSingle();
@@ -509,42 +519,41 @@ async function loadAliases(supabase: Supabase, productId: string) {
 async function loadReferencingSources(
   supabase: Supabase,
   productId: string,
-): Promise<
-  {
-    id: string;
-    title: string | null;
-    url: string;
-    names_used: string[];
-    production_method: ProductionMethod | null;
-    production_detail: string | null;
-    production_evidence_url: string | null;
-  }[]
-> {
+): Promise<(ActivityItem & { names_used: string[] })[]> {
   const { data: links } = await supabase
     .from('source_product_ideas')
-    .select('source_id, names_used, production_method, production_detail, production_evidence_url')
+    .select('source_id, context, names_used, production_method, production_detail, production_evidence_url')
     .eq('product_idea_id', productId);
 
   if (!links || links.length === 0) return [];
 
   const { data: sources } = await supabase
     .from('sources')
-    .select('id, title, url')
+    .select('id, title, url, published_date, captured_at, signal_type')
     .in(
       'id',
       links.map((l) => l.source_id),
     );
 
   const byId = new Map((sources ?? []).map((s) => [s.id, s]));
-  return links
-    .filter((l) => byId.has(l.source_id))
-    .map((l) => ({
-      id: l.source_id,
-      title: byId.get(l.source_id)!.title,
-      url: byId.get(l.source_id)!.url,
-      names_used: l.names_used,
-      production_method: l.production_method,
-      production_detail: l.production_detail,
-      production_evidence_url: l.production_evidence_url,
-    }));
+  return sortActivity(
+    links
+      .filter((l) => byId.has(l.source_id))
+      .map((l) => {
+        const source = byId.get(l.source_id)!;
+        return {
+          id: l.source_id,
+          title: source.title,
+          url: source.url,
+          published_date: source.published_date,
+          captured_at: source.captured_at,
+          signal_type: source.signal_type,
+          context: l.context,
+          names_used: l.names_used,
+          production_method: l.production_method,
+          production_detail: l.production_detail,
+          production_evidence_url: l.production_evidence_url,
+        };
+      }),
+  );
 }
