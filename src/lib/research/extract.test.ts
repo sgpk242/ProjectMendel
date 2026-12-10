@@ -61,24 +61,26 @@ describe('parseResearchReply', () => {
   });
 
   it('keeps a non-USD estimate as written but leaves its USD values empty', () => {
+    const eurPage = 'The European allulose market reached EUR 1.2 billion in 2024, growing 8% a year.';
     const eur = JSON.stringify({
       estimates: [
-        { baseValue: 1.2, unit: 'billion', currency: 'EUR', cagrPct: 8, quote: 'The global rebaudioside M market was valued at USD 312.5 million' },
+        { baseValue: 1.2, unit: 'billion', currency: 'EUR', cagrPct: 8, quote: 'The European allulose market reached EUR 1.2 billion in 2024' },
       ],
     });
-    const [estimate] = parseResearchReply(eur, page, url).estimates;
+    const [estimate] = parseResearchReply(eur, eurPage, url).estimates;
     expect(estimate.baseValueUsdM).toBeNull();
     expect(estimate.valueOriginal).toBe('EUR 1.2 billion');
     expect(estimate.cagrPct).toBe(8);
   });
 
   it('converts billions and drops implausible years and growth rates', () => {
+    const bigPage = 'The global sweetener market was valued at USD 1.5 billion in 1850, growing at 900% a year.';
     const big = JSON.stringify({
       estimates: [
-        { baseYear: 1850, baseValue: 1.5, unit: 'billion', currency: 'USD', cagrPct: 900, quote: 'The global rebaudioside M market was valued at USD 312.5 million' },
+        { baseYear: 1850, baseValue: 1.5, unit: 'billion', currency: 'USD', cagrPct: 900, quote: 'The global sweetener market was valued at USD 1.5 billion' },
       ],
     });
-    const [estimate] = parseResearchReply(big, page, url).estimates;
+    const [estimate] = parseResearchReply(big, bigPage, url).estimates;
     expect(estimate.baseValueUsdM).toBe(1500);
     expect(estimate.baseYear).toBeNull();
     expect(estimate.cagrPct).toBeNull();
@@ -93,5 +95,59 @@ describe('parseCategoryReply', () => {
   it('reads the category', () => {
     expect(parseCategoryReply('{"category": " high-intensity sweeteners "}')).toBe('high-intensity sweeteners');
     expect(parseCategoryReply('nope')).toBeNull();
+  });
+});
+
+describe('parseResearchReply figure checks (allulose $236M vs $236B)', () => {
+  const page =
+    'The global allulose market size was valued at USD 236.0 million in 2024 and is projected to reach USD 1.1 billion by 2032, growing at a CAGR of 21.3% from 2025 to 2032.';
+  const quote = 'The global allulose market size was valued at USD 236.0 million in 2024';
+  const reply = (estimates: object[]) => JSON.stringify({ estimates });
+
+  it('takes the unit from the page when the model gets it wrong', () => {
+    const [e] = parseResearchReply(
+      reply([{ baseYear: 2024, baseValue: 236, unit: 'billion', currency: 'USD', quote }]),
+      page,
+      url,
+    ).estimates;
+    expect(e.baseValueUsdM).toBe(236);
+    expect(e.valueOriginal).toBe('USD 236 million');
+  });
+
+  it('resolves current and forecast units separately', () => {
+    const [e] = parseResearchReply(
+      reply([{ baseYear: 2024, baseValue: 236, forecastYear: 2032, forecastValue: 1.1, unit: 'million', currency: 'USD', cagrPct: 21.3, quote }]),
+      page,
+      url,
+    ).estimates;
+    expect(e.baseValueUsdM).toBe(236);
+    expect(e.forecastValueUsdM).toBe(1100);
+    expect(e.cagrPct).toBe(21.3);
+  });
+
+  it('drops figures and growth rates the page does not contain', () => {
+    const findings = parseResearchReply(
+      reply([{ baseYear: 2024, baseValue: 412, forecastValue: 1.1, unit: 'billion', currency: 'USD', cagrPct: 35, quote }]),
+      page,
+      url,
+    );
+    expect(findings.estimates[0].baseValueUsdM).toBeNull();
+    expect(findings.estimates[0].forecastValueUsdM).toBe(1100);
+    expect(findings.estimates[0].cagrPct).toBeNull();
+  });
+
+  it('keeps the smaller of two same-page estimates about 1000x apart', () => {
+    // A page that writes the number both ways (e.g. a typo) passes the unit
+    // check twice; the 1000x guard removes the slip.
+    const typoPage = `${page} Allulose sales hit USD 236 billion in 2024.`;
+    const findings = parseResearchReply(
+      reply([
+        { baseYear: 2024, baseValue: 236, unit: 'million', currency: 'USD', quote },
+        { baseYear: 2024, baseValue: 236, unit: 'billion', currency: 'USD', quote },
+      ]),
+      typoPage,
+      url,
+    );
+    expect(findings.estimates.map((e) => e.baseValueUsdM)).toEqual([236]);
   });
 });

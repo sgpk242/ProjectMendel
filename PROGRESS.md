@@ -42,48 +42,48 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Source pages** link every compound to its product page, not only rated ones; de-listed compounds stay unlinked.
 - **Schema-behind notice:** `/products` and product pages now show "your database is missing a migration — run `npm run db:push`" instead of crashing (or claiming "Product not found") when the live database lacks a migration. Triggered by migration 021 not being applied after a pull.
 - **Run a single feed query:** a new query runs on its own as soon as it's added; each query in Manage queries has a Run button; "Refresh all queries" still runs everything. Each query shows when it last ran ("Dec 10, 3:42 PM (2 h ago)" or "Never run"). The run loop lives in `src/lib/feed/run-queries.ts`; `POST /api/feed/refresh` takes an optional `{ queryId }`.
+- **Companies on the Competitive Intelligence page:** a directory of every company found by ingest or market research, with the products it supplies, buys or develops (linked to product pages). Search by company or product, filter by role. De-listed products are left out.
 ## Next
 
-1. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds.
-2. **Trend view** built on those events.
-3. **Scheduled feed refresh.**
-4. **Company newsrooms** as commercial sources.
-5. **Chat** with citations (currently stubbed).
-6. **GRAS notice scraping, on the Competitive Intelligence page:** new FDA GRAS notices (notifier, substance, intended use, FDA response), linked to products and companies.
-7. **Competitor sitemap monitor** (Competitive Intelligence page): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work (a new product slug, a scale-up hiring page, a removed product). Open design points:
-   - the competitor list, stored as a table;
-   - how often to fetch (needs scheduled jobs, so it relates to item 3, scheduled feed refresh);
-   - sitemap index and `lastmod` handling;
-   - how to show and triage the diffs.
-8. **Product pages, next steps** (from the 2026-12-08 review):
-   - **company pages** (`/company/[id]`), with supplier and buyer names linking to them;
+Reprioritized with you on 2026-12-10. Work top to bottom.
+
+1. **Company newsrooms as commercial sources:** follow a company's press or news page and bring its new posts into the Sources Feed. It belongs with the Companies directory on Competitive Intelligence. Design questions to settle first:
+   - where the newsroom URL lives (a `companies.newsroom_url` column, set by hand or found by research);
+   - how new posts are detected (read the listing page with Jina Reader, take article links not seen before);
+   - how it runs: on demand now, on a schedule once #4 exists.
+2. **GRAS notice scraper, on Competitive Intelligence:** new FDA GRAS notices (notifier, substance, intended use, FDA response), linked to products (through aliases) and companies (the notifier). Check first how the FDA GRAS Notices inventory can be fetched: a downloadable file or the web listing.
+3. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
    - **link theses to products**, and "New thesis about this product";
    - **watch a product:** one click creates a Commercial feed query for its names;
-   - **curation:**
-     - delete or add a market estimate;
-     - edit or remove a production route;
-     - edit the description;
-     - "Same as…" manual merge;
+   - **curation:** delete or add a market estimate; edit or remove a production route; edit the description; "Same as…" manual merge.
+
+   Then:
+   - **company detail pages** under Competitive Intelligence (sources that mention the company, its products, notes), with supplier and buyer names on product pages linking to them;
    - **expert brief:** facts, uncertainties and questions to ask, copyable as Markdown;
    - **research freshness:** show "running" after a reload, a stale badge after 90 days, optional automatic re-research on new commercial signals;
    - **radar:** show the market range, growth rate and new activity.
+4. **Scheduled feed refresh.** It needs scheduled jobs, which depend on the hosting decision (open question 5).
+5. **Competitor sitemap monitor** (Competitive Intelligence): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work. Needs #4. Open design points:
+   - the competitor list, stored as a table;
+   - how often to fetch;
+   - sitemap index and `lastmod` handling;
+   - how to show and triage the diffs.
+6. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds. Cheaper now that signal tags and `companies` exist.
+7. **Trend view** built on those events.
+8. **Chat** with citations (currently a stub).
 
 ## Open questions
 
-- **Live data:** finish `/maintenance` in order (look up names → apply merges → tag industrial / pharma → re-extract, including partially extracted sources) and report any errors. PubChem lookups and Groq tagging haven't been verified against the live services yet.
-- **Groq tier:** the free tier makes a long paper take about 10–12 minutes and has a daily token cap that can stall a big backfill. Stay on it, or upgrade and set `GROQ_TPM_LIMIT`?
-- **Commercial feed:** does the first refresh return results? Jina's handling of `OR` in the deal terms is unverified; if nothing comes back, blank `COMMERCIAL_QUERY_TERMS`.
-- **Undated-page filter is unverified against live Jina:** if a refresh reports many "undated" skips and few new items, Jina Search isn't returning page text or dates in the shape assumed; send the refresh message.
-- **After pulling 020:**
-  1. Run `/maintenance` → "Classify molecule categories".
-  2. Run "Re-extract", which collects brands and production routes for existing sources and takes a few minutes per source.
-  3. On a product with a wrong description (e.g. the Sweelin page), click Refresh.
+Reviewed with you on 2026-12-10. Closed since then: the `/maintenance` live run (all steps work, now numbered Step 1–5), Commercial feed results, the post-020 steps, and network access for OpenAlex and Wikipedia in the cloud environment (both allowed and reachable).
 
-  Existing products keep their current header until a source is re-extracted.
-- **Market research needs live checking:** run Research market on a well-known product (e.g. rebaudioside M) and a niche one (Sweelin). Check that estimates, companies and applications appear with sensible evidence. Market-report press releases vary a lot in quality; if a publisher is consistently junk, it can be excluded.
-- **Research cost:** each run is up to about 10 Groq calls and 8 page reads, a few minutes on the free tier. The `/maintenance` bulk run takes that long per rated product.
-- **Deep dig cost:** each ingest now makes up to 5 extra page reads and Groq calls after the response, which adds to Groq free-tier time and the Vercel `maxDuration` concern below.
-- **Listing-page filter:** it judges by URL patterns and titles. If a category page still gets through, send the URL so its pattern can be added. A WordPress category nested two levels deep (`/category/a/b/`) is let through on purpose: GEN files real articles at `/topics/<area>/<slug>/`.
-- **Hosting:** which Vercel plan? Several routes set `maxDuration` 300, and free-tier compound extraction runs well past that.
-- **Database tests on your PC:** `npm run test:db` needs Docker Desktop. Install it, or rely on the tests being run in Claude's sessions?
-- **Cloud environment:** add `api.openalex.org` and `en.wikipedia.org` to the ProjectMendel environment (PubChem is already allowed) and start sessions on it.
+1. **Groq tier and cost (open, no decision yet):** stay on the free tier, or upgrade and set `GROQ_TPM_LIMIT`? The free tier's per-minute and daily caps make a long paper take about 10–12 minutes and can stall a large backfill. Model work keeps growing:
+   - each ingest adds up to 5 extra page reads and Groq calls for production routes;
+   - each Research market run is up to about 10 Groq calls and 8 page reads (a few minutes; the `/maintenance` bulk run takes that long per product).
+2. **Market research quality (ongoing):**
+   - The live check passes in general.
+   - **Fixed:** a page's "USD 236 million" could be read as 236 billion (allulose), and the two were shown as one range. Figures are now checked against how the page writes them (see the decisions log). Click Research again on allulose to replace its estimates.
+   - **Still open:** junk market-report publishers. Send examples as you find them so they can be excluded.
+3. **Undated-page filter (ongoing, looks good so far):** if a refresh reports many "undated" skips and few new items, send the refresh line.
+4. **Listing-page filter (ongoing):** it judges by link patterns and page titles. Send any category page that still gets through. A WordPress category two levels deep (`/category/a/b/`) is let through on purpose, because GEN files real articles at `/topics/<area>/<slug>/`.
+5. **Hosting (open, no decision yet):** which Vercel plan? Several routes set `maxDuration` 300, and extraction on Groq's free tier runs well past that.
+6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions?

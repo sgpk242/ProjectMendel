@@ -91,6 +91,10 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-10 | A product's sources are shown as an activity timeline (publish date, else capture date; signal badge; the source's quote about the product) | See what's happening to a compound over time, not just which articles mention it |
 | 2026-12-10 | Every command list after a push includes the full sequence (checkout, pull, install, db:push, db:types, dev) | A per-push list missed migration 021 when two pushes were pulled together |
 | 2026-12-10 | Pages detect "database missing a migration" errors (undefined column / table / function) and show a "run `npm run db:push`" notice instead of crashing or showing not-found | The Products page crashed and product pages claimed "not found" when 021 wasn't applied |
+| 2026-12-10 | Companies live on the Competitive Intelligence page (directory of companies with the products they supply / buy / develop); company detail pages will go there too | Companies are competitor and customer intelligence, not a separate area |
+| 2026-12-10 | Market-size figures are verified against the page: each value's unit comes from how the page writes that number (the model's unit is only a tie-break), figures and growth rates the page doesn't contain are dropped, and same-page estimates ~1000x apart keep the smaller | A page's "USD 236 million" was read as $236B (allulose) and the two were collated into one range; the opening-words quote check couldn't catch a wrong unit |
+| 2026-12-10 | `/maintenance` steps are numbered and ordered: merge → tag markets → classify categories → re-extract → research | They're meant to run in order; research uses brands collected by re-extraction |
+| 2026-12-10 | Roadmap reprioritized: company newsrooms → GRAS scraper → product page follow-ups (quick wins first) → scheduled feed refresh → sitemap monitor → event extraction → trend view → chat | Commercial and competitor sources and day-to-day product work come before the events / trend / chat layers |
 
 ## Working with me
 

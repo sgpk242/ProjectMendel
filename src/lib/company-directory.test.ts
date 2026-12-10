@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildDirectory, filterDirectory } from './company-directory';
+
+const companies = [
+  { id: 'c1', name: 'Cargill', website: null },
+  { id: 'c2', name: 'The Coca-Cola Company', website: null },
+  { id: 'c3', name: 'Amai Proteins', website: 'https://amaiproteins.com' },
+];
+const names = new Map([
+  ['p1', 'rebaudioside M'],
+  ['p2', 'monellin'],
+]);
+const links = [
+  { company_id: 'c1', product_idea_id: 'p1', role: 'supplier' as const, detail: 'EverSweet', source_id: 's1' },
+  { company_id: 'c2', product_idea_id: 'p1', role: 'buyer' as const, detail: null, source_id: null },
+  { company_id: 'c3', product_idea_id: 'p2', role: 'supplier' as const, detail: null, source_id: 's2' },
+  { company_id: 'c3', product_idea_id: 'p1', role: 'developer' as const, detail: null, source_id: null },
+  // A link to a product that no longer exists is ignored.
+  { company_id: 'c1', product_idea_id: 'gone', role: 'supplier' as const, detail: null, source_id: null },
+];
+
+describe('buildDirectory', () => {
+  it('groups products under each company, sorted by name', () => {
+    const dir = buildDirectory(companies, links, names);
+    const amai = dir.find((c) => c.id === 'c3')!;
+    expect(amai.products.map((p) => [p.name, p.role])).toEqual([
+      ['monellin', 'supplier'],
+      ['rebaudioside M', 'developer'],
+    ]);
+    expect(dir.find((c) => c.id === 'c1')!.products).toHaveLength(1);
+    expect(dir.find((c) => c.id === 'c1')!.sourceLinks).toBe(1);
+  });
+});
+
+describe('filterDirectory', () => {
+  const dir = buildDirectory(companies, links, names);
+
+  it('sorts by number of products, then name', () => {
+    expect(filterDirectory(dir, { query: '', role: 'all' }).map((c) => c.name)).toEqual([
+      'Amai Proteins',
+      'Cargill',
+      'The Coca-Cola Company',
+    ]);
+  });
+
+  it('filters by role and searches company or product names', () => {
+    expect(filterDirectory(dir, { query: '', role: 'buyer' }).map((c) => c.name)).toEqual(['The Coca-Cola Company']);
+    expect(filterDirectory(dir, { query: 'monellin', role: 'all' }).map((c) => c.name)).toEqual(['Amai Proteins']);
+    expect(filterDirectory(dir, { query: 'cargill reb', role: 'all' }).map((c) => c.name)).toEqual(['Cargill']);
+  });
+});

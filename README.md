@@ -197,22 +197,28 @@ stance.
 
 ### Competitive Intelligence (`/competitive-intelligence`)
 
-The home for competitor tracking. Planned: a GRAS notice scraper, and a
-competitor sitemap monitor that flags new, removed or changed pages as
-possible signs of internal work.
+The home for competitor tracking.
+
+- **Companies:** every company found in ingested sources or by market
+  research, with the products it supplies, buys or develops (each linked to
+  its product page). Search by company or product name, and filter by role.
+  De-listed products are left out.
+- **Planned:** a GRAS notice scraper, and a competitor sitemap monitor that
+  flags new, removed or changed pages as possible signs of internal work.
 
 ### Maintenance (`/maintenance`)
 
-One-off and bulk data jobs, each scoped to your session:
+One-off and bulk data jobs, each scoped to your session. Run them in order;
+a step with nothing left to do says so.
 
-- **Merge duplicate compounds:** reviewed before anything is written.
-- **Tag compounds** as industrial / pharma.
-- **Classify molecule categories** for existing compounds.
-- **Re-extract compounds** from sources' full text. This covers sources read
-  the old way, failed or partial extractions, and anything extracted before
-  brands, categories, production routes, companies and applications were
-  collected.
-- **Research rated products:** bulk market research, highest-rated first.
+1. **Merge duplicate compounds:** reviewed before anything is written.
+2. **Tag compounds** as industrial / pharma.
+3. **Classify molecule categories** for existing compounds.
+4. **Re-extract compounds** from sources' full text. This covers sources read
+   the old way, failed or partial extractions, and anything extracted before
+   brands, categories, production routes, companies and applications were
+   collected.
+5. **Research rated products:** bulk market research, highest-rated first.
 
 ### Mobile capture (Android)
 
@@ -294,7 +300,10 @@ and snippet.
 2. reads at most 8 pages, with one Groq call per page extracting market
    estimates, companies and applications together;
 3. keeps an item only when its quote appears on that page
-   (`page-reader.ts`, shared with the production dig).
+   (`page-reader.ts`, shared with the production dig);
+4. checks each market figure against the page (`figures.ts`): the unit comes
+   from how the page writes that number, and figures or growth rates the page
+   doesn't contain are dropped.
 
 Only figures stated in US dollars go into the summary range; others are listed
 as written. If no market size is found for the product, it repeats for the
@@ -412,7 +421,7 @@ Next (see [`PROGRESS.md`](PROGRESS.md) for detail and open questions):
 6. A GRAS notice scraper on the Competitive Intelligence page.
 7. A competitor sitemap monitor.
 8. Product page follow-ups:
-   - company pages;
+   - company detail pages (under Competitive Intelligence);
    - theses linked to products;
    - "watch a product";
    - editing market estimates and production routes;
