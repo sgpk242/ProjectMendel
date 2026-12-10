@@ -3,25 +3,11 @@ import { PageShell } from '@/components/ui/page-shell';
 import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
 import { summarizeMarket, type EstimateRow } from '@/lib/research/market-summary';
 import type { ProductRow } from '@/lib/products-table';
-import { QueryError, isMissingSchemaError, type DbError } from '@/lib/supabase/schema-errors';
+import { loadAll } from '@/lib/supabase/load-all';
+import { QueryError, isMissingSchemaError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
-
-/** PostgREST returns at most 1000 rows per request; page through larger tables. */
-const PAGE = 1000;
-
-async function loadAll<T>(
-  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: DbError | null }>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await fetchPage(from, from + PAGE - 1);
-    if (error) throw new QueryError(error);
-    rows.push(...(data ?? []));
-    if (!data || data.length < PAGE) return rows;
-  }
-}
 
 /**
  * Every product (compound) in the library: search, filter, compare and

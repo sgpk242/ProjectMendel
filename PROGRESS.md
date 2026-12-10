@@ -42,6 +42,7 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Source pages** link every compound to its product page, not only rated ones; de-listed compounds stay unlinked.
 - **Schema-behind notice:** `/products` and product pages now show "your database is missing a migration — run `npm run db:push`" instead of crashing (or claiming "Product not found") when the live database lacks a migration. Triggered by migration 021 not being applied after a pull.
 - **Run a single feed query:** a new query runs on its own as soon as it's added; each query in Manage queries has a Run button; "Refresh all queries" still runs everything. Each query shows when it last ran ("Dec 10, 3:42 PM (2 h ago)" or "Never run"). The run loop lives in `src/lib/feed/run-queries.ts`; `POST /api/feed/refresh` takes an optional `{ queryId }`.
+- **Companies on the Competitive Intelligence page:** a directory of every company found by ingest or market research, with the products it supplies, buys or develops (linked to product pages). Search by company or product, filter by role. De-listed products are left out.
 ## Next
 
 1. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds.
@@ -56,7 +57,7 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
    - sitemap index and `lastmod` handling;
    - how to show and triage the diffs.
 8. **Product pages, next steps** (from the 2026-12-08 review):
-   - **company pages** (`/company/[id]`), with supplier and buyer names linking to them;
+   - **company detail pages** under Competitive Intelligence (sources that mention the company, notes), with supplier and buyer names on product pages linking to them;
    - **link theses to products**, and "New thesis about this product";
    - **watch a product:** one click creates a Commercial feed query for its names;
    - **curation:**

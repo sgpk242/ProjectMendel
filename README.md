@@ -197,9 +197,14 @@ stance.
 
 ### Competitive Intelligence (`/competitive-intelligence`)
 
-The home for competitor tracking. Planned: a GRAS notice scraper, and a
-competitor sitemap monitor that flags new, removed or changed pages as
-possible signs of internal work.
+The home for competitor tracking.
+
+- **Companies:** every company found in ingested sources or by market
+  research, with the products it supplies, buys or develops (each linked to
+  its product page). Search by company or product name, and filter by role.
+  De-listed products are left out.
+- **Planned:** a GRAS notice scraper, and a competitor sitemap monitor that
+  flags new, removed or changed pages as possible signs of internal work.
 
 ### Maintenance (`/maintenance`)
 
@@ -412,7 +417,7 @@ Next (see [`PROGRESS.md`](PROGRESS.md) for detail and open questions):
 6. A GRAS notice scraper on the Competitive Intelligence page.
 7. A competitor sitemap monitor.
 8. Product page follow-ups:
-   - company pages;
+   - company detail pages (under Competitive Intelligence);
    - theses linked to products;
    - "watch a product";
    - editing market estimates and production routes;
