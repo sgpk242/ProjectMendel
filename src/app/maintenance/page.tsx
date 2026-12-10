@@ -43,9 +43,15 @@ export default async function MaintenancePage() {
   return (
     <PageShell email={user?.email}>
       <h1 className="text-2xl font-semibold tracking-tight">Maintenance</h1>
+      <p className="mt-2 text-sm text-muted">
+        Run these in order: each step works best on the data the previous one cleaned up. A step with
+        nothing left to do says so; skip it.
+      </p>
 
       <section className="mt-6 rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold tracking-tight">Merge duplicate compounds</h2>
+        <h2 className="text-sm font-semibold tracking-tight">
+          <span className="text-accent">Step 1.</span> Merge duplicate compounds
+        </h2>
         <p className="mt-1 text-sm text-muted">
           Compounds are now matched by PubChem ID, so synonyms (&ldquo;Reb M&rdquo; and
           &ldquo;rebaudioside M&rdquo;) count as one. This merges the duplicates already in your
@@ -57,7 +63,9 @@ export default async function MaintenancePage() {
       </section>
 
       <section className="mt-6 rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold tracking-tight">Tag compounds as industrial or pharma</h2>
+        <h2 className="text-sm font-semibold tracking-tight">
+          <span className="text-accent">Step 2.</span> Tag compounds as industrial or pharma
+        </h2>
         <p className="mt-1 text-sm text-muted">
           The Product Idea Radar toggles between industrial and pharma compounds. New compounds are
           tagged during extraction; this tags the ones already in your library. You can change any
@@ -69,7 +77,9 @@ export default async function MaintenancePage() {
       </section>
 
       <section className="mt-6 rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold tracking-tight">Classify molecule categories</h2>
+        <h2 className="text-sm font-semibold tracking-tight">
+          <span className="text-accent">Step 3.</span> Classify molecule categories
+        </h2>
         <p className="mt-1 text-sm text-muted">
           Each compound gets a molecule category (small molecule, protein, enzyme…), which decides
           where its description comes from: PubChem for small molecules, otherwise Wikipedia or the
@@ -82,21 +92,11 @@ export default async function MaintenancePage() {
         </div>
       </section>
 
-      <section className="mt-6 rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold tracking-tight">Research rated products</h2>
-        <p className="mt-1 text-sm text-muted">
-          Researches market size, growth rate and main regions, suppliers and buyers, and applications from
-          the web for each product you&apos;ve rated 1–5 that hasn&apos;t been researched yet, highest-rated
-          first. Each product takes a few minutes on Groq&apos;s free tier. A product whose research fails
-          is skipped; use Research again on its page.
-        </p>
-        <div className="mt-4">
-          <ResearchRunner pending={unresearchedCount ?? 0} />
-        </div>
-      </section>
 
       <section className="mt-6 rounded-lg border border-border bg-surface p-4">
-        <h2 className="text-sm font-semibold tracking-tight">Re-extract compounds from full text</h2>
+        <h2 className="text-sm font-semibold tracking-tight">
+          <span className="text-accent">Step 4.</span> Re-extract compounds from full text
+        </h2>
         <p className="mt-1 text-sm text-muted">
           Re-runs compound extraction over each source&apos;s full text, one source at a time. It
           covers sources read the old way (first 12,000 characters only), sources whose extraction
@@ -121,6 +121,21 @@ export default async function MaintenancePage() {
                       : ('legacy' as const),
             }))}
           />
+        </div>
+      </section>
+
+      <section className="mt-6 rounded-lg border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold tracking-tight">
+          <span className="text-accent">Step 5.</span> Research rated products
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Researches market size, growth rate and main regions, suppliers and buyers, and applications from
+          the web for each product you&apos;ve rated 1–5 that hasn&apos;t been researched yet, highest-rated
+          first. Each product takes a few minutes on Groq&apos;s free tier. A product whose research fails
+          is skipped; use Research again on its page.
+        </p>
+        <div className="mt-4">
+          <ResearchRunner pending={unresearchedCount ?? 0} />
         </div>
       </section>
     </PageShell>

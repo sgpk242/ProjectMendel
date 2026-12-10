@@ -7,6 +7,7 @@ import {
   type CompanyRole,
 } from '@/lib/constants';
 
+import { UNIT_TO_MILLIONS, percentOnPage, resolveUnit, toMoneyUnit } from './figures';
 import { parseJsonReply, quoteOnPage } from './page-reader';
 
 /**
@@ -20,12 +21,13 @@ export const RESEARCH_PROMPT = `You read one web page for an analyst researching
 Return JSON: { "estimates": [...], "companies": [...], "applications": [...] }
 
 1. "estimates": market size figures for the subject. Each:
-   { "publisher": string|null (the research firm or outlet), "publishedYear": number|null, "baseYear": number|null, "baseValue": number|null, "forecastYear": number|null, "forecastValue": number|null, "unit": "thousand"|"million"|"billion", "currency": ISO code e.g. "USD", "cagrPct": number|null (growth rate in percent per year), "geographies": string[] (regions or countries named as main markets), "largestRegion": string|null, "quote": string }
+   { "publisher": string|null (the research firm or outlet), "publishedYear": number|null, "baseYear": number|null, "baseValue": number|null, "baseUnit": "thousand"|"million"|"billion"|"trillion", "forecastYear": number|null, "forecastValue": number|null, "forecastUnit": "thousand"|"million"|"billion"|"trillion", "currency": ISO code e.g. "USD", "cagrPct": number|null (growth rate in percent per year), "geographies": string[] (regions or countries named as main markets), "largestRegion": string|null, "quote": string }
 2. "companies": companies the page names as making or selling the subject, buying or using it, or developing it. Each:
    { "name": string, "role": one of ${COMPANY_ROLES.map((r) => `"${r}" (${COMPANY_ROLE_DEFINITIONS[r]})`).join('; ')}, "detail": string|null (a few words, e.g. "offtake agreement for 2027 launch"), "quote": string }
 3. "applications": what the subject is used for. Each:
    { "category": one of ${APPLICATION_CATEGORIES.map((c) => `"${c}" (${APPLICATION_CATEGORY_LABELS[c]})`).join(', ')}, "application": string (a short phrase, e.g. "sugar reduction in soft drinks"), "quote": string }
 
+Copy every number exactly as the page writes it, with the unit the page uses for THAT number (a page can give the current size in millions and the forecast in billions).
 Every item needs "quote": a sentence copied exactly from the page that supports it. Use empty arrays when the page says nothing. Respond with ONLY valid JSON.`;
 
 export type EstimateDraft = {
@@ -65,8 +67,6 @@ export type PageFindings = {
   applications: ApplicationDraft[];
 };
 
-const UNIT_TO_MILLIONS: Record<string, number> = { thousand: 0.001, million: 1, billion: 1000 };
-
 function str(value: unknown, max = 300): string | null {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null;
 }
@@ -89,34 +89,43 @@ function items(parsed: Record<string, unknown> | null, key: string): Record<stri
     : [];
 }
 
-/** One estimate, or null when it has no usable figure. */
-function toEstimate(raw: Record<string, unknown>, url: string, quote: string): EstimateDraft | null {
+/**
+ * One estimate, or null when it has no usable figure. Each value's unit is
+ * taken from how the page writes that number (see `resolveUnit`), and a
+ * value or growth rate the page doesn't contain is dropped.
+ */
+function toEstimate(raw: Record<string, unknown>, url: string, quote: string, pageText: string): EstimateDraft | null {
   const currency = str(raw.currency, 8)?.toUpperCase() ?? null;
-  const unitFactor = UNIT_TO_MILLIONS[String(raw.unit ?? '').toLowerCase()] ?? null;
-  const baseValue = num(raw.baseValue);
-  const forecastValue = num(raw.forecastValue);
+  const sharedUnit = toMoneyUnit(raw.unit);
+
+  const figure = (valueKey: string, unitKey: string) => {
+    const value = num(raw[valueKey]);
+    if (value === null || value <= 0) return null;
+    const unit = resolveUnit(value, toMoneyUnit(raw[unitKey]) ?? sharedUnit, pageText);
+    return unit ? { value, unit } : null;
+  };
+  const base = figure('baseValue', 'baseUnit');
+  const forecast = figure('forecastValue', 'forecastUnit');
+
   const cagr = num(raw.cagrPct);
-  const cagrPct = cagr !== null && cagr > -50 && cagr < 200 ? cagr : null;
+  const cagrPct = cagr !== null && cagr > -50 && cagr < 200 && percentOnPage(cagr, pageText) ? cagr : null;
 
-  const positive = (v: number | null) => (v !== null && v > 0 ? v : null);
-  const toUsdM = (v: number | null) =>
-    currency === 'USD' && unitFactor !== null && positive(v) !== null ? Math.round(v! * unitFactor * 1000) / 1000 : null;
+  if (!base && !forecast && cagrPct === null) return null;
 
-  const baseValueUsdM = toUsdM(baseValue);
-  const forecastValueUsdM = toUsdM(forecastValue);
-  if (positive(baseValue) === null && positive(forecastValue) === null && cagrPct === null) return null;
+  const toUsdM = (f: { value: number; unit: keyof typeof UNIT_TO_MILLIONS } | null) =>
+    f && currency === 'USD' ? Math.round(f.value * UNIT_TO_MILLIONS[f.unit] * 1000) / 1000 : null;
+  const written = (f: { value: number; unit: string } | null) => (f ? `${currency ?? ''} ${f.value} ${f.unit}`.trim() : null);
 
-  const written = (v: number | null) => (positive(v) !== null ? `${currency ?? ''} ${v} ${raw.unit ?? ''}`.trim() : null);
   return {
     publisher: str(raw.publisher, 120),
     publishedYear: year(raw.publishedYear),
-    baseYear: year(raw.baseYear),
-    baseValueUsdM,
-    forecastYear: year(raw.forecastYear),
-    forecastValueUsdM,
+    baseYear: base ? year(raw.baseYear) : null,
+    baseValueUsdM: toUsdM(base),
+    forecastYear: forecast ? year(raw.forecastYear) : null,
+    forecastValueUsdM: toUsdM(forecast),
     cagrPct,
     currency,
-    valueOriginal: [written(baseValue), written(forecastValue)].filter(Boolean).join(' → ') || null,
+    valueOriginal: [written(base), written(forecast)].filter(Boolean).join(' → ') || null,
     geographies: Array.isArray(raw.geographies)
       ? [...new Set(raw.geographies.map((g) => str(g, 60)).filter((g): g is string => g !== null))].slice(0, 10)
       : [],
@@ -124,6 +133,22 @@ function toEstimate(raw: Record<string, unknown>, url: string, quote: string): E
     evidenceUrl: url,
     quote,
   };
+}
+
+/**
+ * Two estimates from the same page and year whose current values differ by
+ * roughly 1000x are one figure read with the wrong unit: keep the smaller.
+ */
+export function dropUnitSlips(estimates: EstimateDraft[]): EstimateDraft[] {
+  return estimates.filter((e) => {
+    if (e.baseValueUsdM === null) return true;
+    return !estimates.some((other) => {
+      if (other === e || other.baseValueUsdM === null || other.evidenceUrl !== e.evidenceUrl) return false;
+      if (other.baseYear !== e.baseYear) return false;
+      const ratio = e.baseValueUsdM! / other.baseValueUsdM;
+      return ratio > 500 && ratio < 2000;
+    });
+  });
 }
 
 /**
@@ -136,9 +161,10 @@ export function parseResearchReply(reply: string, pageText: string, url: string)
 
   for (const raw of items(parsed, 'estimates')) {
     if (!quoteOnPage(raw.quote, pageText)) continue;
-    const estimate = toEstimate(raw, url, String(raw.quote).slice(0, 500));
+    const estimate = toEstimate(raw, url, String(raw.quote).slice(0, 500), pageText);
     if (estimate) findings.estimates.push(estimate);
   }
+  findings.estimates = dropUnitSlips(findings.estimates);
 
   for (const raw of items(parsed, 'companies')) {
     const name = str(raw.name, 120);

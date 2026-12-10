@@ -71,20 +71,16 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
 
 ## Open questions
 
-- **Live data:** finish `/maintenance` in order (look up names → apply merges → tag industrial / pharma → re-extract, including partially extracted sources) and report any errors. PubChem lookups and Groq tagging haven't been verified against the live services yet.
-- **Groq tier:** the free tier makes a long paper take about 10–12 minutes and has a daily token cap that can stall a big backfill. Stay on it, or upgrade and set `GROQ_TPM_LIMIT`?
-- **Commercial feed:** does the first refresh return results? Jina's handling of `OR` in the deal terms is unverified; if nothing comes back, blank `COMMERCIAL_QUERY_TERMS`.
-- **Undated-page filter is unverified against live Jina:** if a refresh reports many "undated" skips and few new items, Jina Search isn't returning page text or dates in the shape assumed; send the refresh message.
-- **After pulling 020:**
-  1. Run `/maintenance` → "Classify molecule categories".
-  2. Run "Re-extract", which collects brands and production routes for existing sources and takes a few minutes per source.
-  3. On a product with a wrong description (e.g. the Sweelin page), click Refresh.
+Reviewed with you on 2026-12-10. Closed since then: the `/maintenance` live run (all steps work, now numbered Step 1–5), Commercial feed results, the post-020 steps, and network access for OpenAlex and Wikipedia in the cloud environment (both allowed and reachable).
 
-  Existing products keep their current header until a source is re-extracted.
-- **Market research needs live checking:** run Research market on a well-known product (e.g. rebaudioside M) and a niche one (Sweelin). Check that estimates, companies and applications appear with sensible evidence. Market-report press releases vary a lot in quality; if a publisher is consistently junk, it can be excluded.
-- **Research cost:** each run is up to about 10 Groq calls and 8 page reads, a few minutes on the free tier. The `/maintenance` bulk run takes that long per rated product.
-- **Deep dig cost:** each ingest now makes up to 5 extra page reads and Groq calls after the response, which adds to Groq free-tier time and the Vercel `maxDuration` concern below.
-- **Listing-page filter:** it judges by URL patterns and titles. If a category page still gets through, send the URL so its pattern can be added. A WordPress category nested two levels deep (`/category/a/b/`) is let through on purpose: GEN files real articles at `/topics/<area>/<slug>/`.
-- **Hosting:** which Vercel plan? Several routes set `maxDuration` 300, and free-tier compound extraction runs well past that.
-- **Database tests on your PC:** `npm run test:db` needs Docker Desktop. Install it, or rely on the tests being run in Claude's sessions?
-- **Cloud environment:** add `api.openalex.org` and `en.wikipedia.org` to the ProjectMendel environment (PubChem is already allowed) and start sessions on it.
+1. **Groq tier and cost (open, no decision yet):** stay on the free tier, or upgrade and set `GROQ_TPM_LIMIT`? The free tier's per-minute and daily caps make a long paper take about 10–12 minutes and can stall a large backfill. Model work keeps growing:
+   - each ingest adds up to 5 extra page reads and Groq calls for production routes;
+   - each Research market run is up to about 10 Groq calls and 8 page reads (a few minutes; the `/maintenance` bulk run takes that long per product).
+2. **Market research quality (ongoing):**
+   - The live check passes in general.
+   - **Fixed:** a page's "USD 236 million" could be read as 236 billion (allulose), and the two were shown as one range. Figures are now checked against how the page writes them (see the decisions log). Click Research again on allulose to replace its estimates.
+   - **Still open:** junk market-report publishers. Send examples as you find them so they can be excluded.
+3. **Undated-page filter (ongoing, looks good so far):** if a refresh reports many "undated" skips and few new items, send the refresh line.
+4. **Listing-page filter (ongoing):** it judges by link patterns and page titles. Send any category page that still gets through. A WordPress category two levels deep (`/category/a/b/`) is let through on purpose, because GEN files real articles at `/topics/<area>/<slug>/`.
+5. **Hosting (open, no decision yet):** which Vercel plan? Several routes set `maxDuration` 300, and extraction on Groq's free tier runs well past that.
+6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions?
