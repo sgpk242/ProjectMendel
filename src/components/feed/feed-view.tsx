@@ -17,6 +17,7 @@ import {
 } from '@/lib/constants';
 import type { FeedItem, FeedQuery } from '@/lib/types/database';
 import { Spinner } from '@/components/ui/spinner';
+import { formatLastRun } from '@/lib/feed/last-run';
 
 /**
  * How to phrase a query for each search type. Each search works differently,
@@ -87,6 +88,7 @@ export function FeedView({ queries, items, newCount }: Props) {
   const [showQueries, setShowQueries] = useState(false);
   const [signalFilter, setSignalFilter] = useState<FeedSignal | 'all'>('all');
   const [refreshSummary, setRefreshSummary] = useState<string | null>(null);
+  const [runningQueryId, setRunningQueryId] = useState<string | null>(null);
 
   const statusItems =
     activeTab === 'all' ? items : items.filter((i) => i.status === activeTab);
@@ -97,18 +99,37 @@ export function FeedView({ queries, items, newCount }: Props) {
     if (item.signal_type) signalCounts.set(item.signal_type, (signalCounts.get(item.signal_type) ?? 0) + 1);
   }
 
+  /**
+   * Run every enabled query, or just one (`query`), then show what came
+   * back and refresh the page.
+   */
+  async function runRefresh(query?: { id: string; text: string }) {
+    setRefreshSummary(null);
+    const label = query ? `"${query.text}"` : 'all queries';
+    try {
+      const res = await fetch('/api/feed/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(query ? { queryId: query.id } : {}),
+      });
+      const body = (await res.json().catch(() => ({}))) as RefreshResponse;
+      setRefreshSummary(`Last refresh — ${label}: ${summarizeRefresh(res.ok, body)}`);
+    } catch {
+      setRefreshSummary(`Last refresh — ${label}: failed (network error)`);
+    }
+    router.refresh();
+  }
+
   async function handleRefresh() {
     setRefreshing(true);
-    setRefreshSummary(null);
-    try {
-      const res = await fetch('/api/feed/refresh', { method: 'POST' });
-      const body = (await res.json().catch(() => ({}))) as RefreshResponse;
-      setRefreshSummary(summarizeRefresh(res.ok, body));
-    } catch {
-      setRefreshSummary('Refresh failed: network error');
-    }
+    await runRefresh();
     setRefreshing(false);
-    router.refresh();
+  }
+
+  async function handleRunQuery(id: string, text: string) {
+    setRunningQueryId(id);
+    await runRefresh({ id, text });
+    setRunningQueryId(null);
   }
 
   async function handleImportTopics() {
@@ -118,22 +139,29 @@ export function FeedView({ queries, items, newCount }: Props) {
     router.refresh();
   }
 
+  /** Save a new query, then run just that query so its results show right away. */
   async function handleCreateQuery(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSavingQuery(true);
     const data = new FormData(e.currentTarget);
-    await fetch('/api/feed/queries', {
+    const queryText = String(data.get('queryText') ?? '');
+    const res = await fetch('/api/feed/queries', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        queryText: data.get('queryText'),
-        sourceType: data.get('sourceType'),
-      }),
+      body: JSON.stringify({ queryText, sourceType: data.get('sourceType') }),
     });
+    const created = (await res.json().catch(() => null)) as { id?: string; error?: string } | null;
     setSavingQuery(false);
     setNewQueryText('');
     setAddingQuery(false);
-    router.refresh();
+    if (res.ok && created?.id) {
+      // Show the new row (with its Running… spinner) before the run finishes.
+      router.refresh();
+      await handleRunQuery(created.id, queryText);
+    } else {
+      setRefreshSummary(`Couldn't add the query: ${created?.error ?? `HTTP ${res.status}`}`);
+      router.refresh();
+    }
   }
 
   async function handleDeleteQuery(id: string) {
@@ -196,7 +224,7 @@ export function FeedView({ queries, items, newCount }: Props) {
       <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={handleRefresh}
-          disabled={refreshing}
+          disabled={refreshing || runningQueryId !== null}
           className="rounded bg-accent px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
         >
           {refreshing ? 'Refreshing…' : '↻ Refresh all queries'}
@@ -211,7 +239,7 @@ export function FeedView({ queries, items, newCount }: Props) {
           {newCount} new {newCount === 1 ? 'item' : 'items'}
         </span>
       </div>
-      {refreshSummary && <p className="mt-2 text-xs text-muted">Last refresh: {refreshSummary}</p>}
+      {refreshSummary && <p className="mt-2 text-xs text-muted">{refreshSummary}</p>}
 
       {/* Queries section */}
       {showQueries && (
@@ -255,15 +283,23 @@ export function FeedView({ queries, items, newCount }: Props) {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted">
-                  {q.last_run_at && (
-                    <span>
-                      Last run:{' '}
-                      {new Date(q.last_run_at).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </span>
-                  )}
+                  <span title={q.last_run_at ?? undefined}>
+                    {q.last_run_at ? `Last run: ${formatLastRun(q.last_run_at)}` : formatLastRun(null)}
+                  </span>
+                  <button
+                    onClick={() => handleRunQuery(q.id, q.query_text)}
+                    disabled={runningQueryId !== null || refreshing}
+                    className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-accent hover:bg-accent/10 disabled:opacity-50"
+                    title="Run just this query"
+                  >
+                    {runningQueryId === q.id ? (
+                      <>
+                        <Spinner /> Running…
+                      </>
+                    ) : (
+                      '▶ Run'
+                    )}
+                  </button>
                   <button
                     onClick={() => handleDeleteQuery(q.id)}
                     className="text-red-400 hover:text-red-300"
