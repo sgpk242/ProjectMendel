@@ -147,7 +147,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
           <dd className="mt-0.5">
             {market?.current ? (
               <>
-                {formatUsdRange(market.current)}
+                ~{formatUsdRange(market.current)}
                 {market.categoryLabel ? <span className="text-xs text-yellow-300"> (category)</span> : null}
               </>
             ) : (
@@ -157,10 +157,10 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
         </div>
         <div>
           <dt className="text-xs text-muted">Growth (CAGR)</dt>
-          <dd className="mt-0.5">{market?.cagr ? formatPctRange(market.cagr) : <span className="text-muted">—</span>}</dd>
+          <dd className="mt-0.5">{market?.cagr ? `~${formatPctRange(market.cagr)}` : <span className="text-muted">—</span>}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">Suppliers / buyers</dt>
+          <dt className="text-xs text-muted">Suppliers / buyers found</dt>
           <dd className="mt-0.5">
             {intel.companies.filter((c) => c.role === 'supplier').length} /{' '}
             {intel.companies.filter((c) => c.role === 'buyer').length}
@@ -185,14 +185,14 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
       </dl>
 
       <div className="mt-5">
-        <h2 className="text-sm font-semibold tracking-tight text-muted">Notes</h2>
+        <h2 className="text-base font-semibold tracking-tight text-muted">Notes</h2>
         <div className="mt-2">
           <ProductNoteEditor productId={product.id} notes={product.notes} />
         </div>
       </div>
 
       <div className="mt-6">
-        <h2 className="flex items-baseline gap-3 text-sm font-semibold tracking-tight text-muted">
+        <h2 className="flex items-baseline gap-3 text-base font-semibold tracking-tight text-muted">
           Description
           {reference.url ? (
             <a
@@ -216,7 +216,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
       </div>
 
       <div className="mt-6">
-        <h2 className="flex flex-wrap items-baseline gap-3 text-sm font-semibold tracking-tight text-muted">
+        <h2 className="flex flex-wrap items-baseline gap-3 text-base font-semibold tracking-tight text-muted">
           Market
           <ResearchButton productId={product.id} researched={product.researched_at !== null} />
           {product.researched_at ? (
@@ -338,7 +338,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
       </div>
 
       <div className="mt-6">
-        <h2 className="text-sm font-semibold tracking-tight text-muted">Also known as</h2>
+        <h2 className="text-base font-semibold tracking-tight text-muted">Also known as</h2>
         <div className="mt-2">
           <AliasList
             productId={product.id}
@@ -350,7 +350,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
       </div>
 
       <div className="mt-6">
-        <h2 className="text-sm font-semibold tracking-tight text-muted">How it&apos;s made</h2>
+        <h2 className="text-base font-semibold tracking-tight text-muted">How it&apos;s made</h2>
         {methods.length > 0 ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {methods.map((m) => (
@@ -371,7 +371,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
       </div>
 
       <div className="mt-6">
-        <h2 className="text-sm font-semibold tracking-tight text-muted">Applications</h2>
+        <h2 className="text-base font-semibold tracking-tight text-muted">Applications</h2>
         {intel.applications.length > 0 ? (
           <div className="mt-2 space-y-2">
             {APPLICATION_CATEGORIES.filter((c) => intel.applications.some((a) => a.category === c)).map((category) => (
@@ -407,7 +407,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
       </div>
 
       <div className="mt-6">
-        <h2 className="text-sm font-semibold tracking-tight text-muted">Suppliers and buyers</h2>
+        <h2 className="text-base font-semibold tracking-tight text-muted">Suppliers and buyers</h2>
         {intel.companies.length > 0 ? (
           <div className="mt-2 grid gap-4 sm:grid-cols-3">
             {COMPANY_ROLES.map((role) => {
@@ -454,7 +454,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
       </div>
 
       <div className="mt-6">
-        <h2 className="text-sm font-semibold tracking-tight text-muted">Activity</h2>
+        <h2 className="text-base font-semibold tracking-tight text-muted">Activity</h2>
         <ActivityTimeline items={references} />
       </div>
     </PageShell>

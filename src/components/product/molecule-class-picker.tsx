@@ -52,8 +52,10 @@ export function MoleculeClassPicker({
         disabled={saving}
         onChange={(e) => handleChange((e.target.value || null) as MoleculeClass | null)}
         title={moleculeClass ? MOLECULE_CLASS_DEFINITIONS[moleculeClass] : 'Not classified yet'}
-        className={`rounded-md border px-2 py-1 text-xs outline-none focus:border-accent disabled:opacity-50 ${
-          error ? 'border-red-700/40 text-red-400' : 'border-border text-foreground'
+        // White box with black text: on the dark theme, inherited light text
+        // was hard to read, especially in the browser's own option list.
+        className={`rounded-md border bg-white px-2 py-1 text-xs text-black outline-none focus:border-accent disabled:opacity-50 ${
+          error ? 'border-red-500' : 'border-border'
         }`}
       >
         <option value="">Not classified</option>
