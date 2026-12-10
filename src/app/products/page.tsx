@@ -1,7 +1,9 @@
 import { ProductTable } from '@/components/products/product-table';
 import { PageShell } from '@/components/ui/page-shell';
+import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
 import { summarizeMarket, type EstimateRow } from '@/lib/research/market-summary';
 import type { ProductRow } from '@/lib/products-table';
+import { QueryError, isMissingSchemaError, type DbError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -10,12 +12,12 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 const PAGE = 1000;
 
 async function loadAll<T>(
-  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: DbError | null }>,
 ): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await fetchPage(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
+    if (error) throw new QueryError(error);
     rows.push(...(data ?? []));
     if (!data || data.length < PAGE) return rows;
   }
@@ -32,7 +34,23 @@ export default async function ProductsPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const rows = await loadRows(supabase);
+  let rows: ProductRow[] = [];
+  let schemaError: string | null = null;
+  try {
+    rows = await loadRows(supabase);
+  } catch (err) {
+    if (!(err instanceof QueryError) || !isMissingSchemaError(err)) throw err;
+    schemaError = err.message;
+  }
+
+  if (schemaError) {
+    return (
+      <PageShell email={user?.email}>
+        <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
+        <SchemaBehindNotice message={schemaError} />
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell email={user?.email}>

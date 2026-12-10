@@ -40,6 +40,7 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
     - a summary strip at the top: market size, growth rate, suppliers / buyers, sources and last activity, with Notes moved up beside it;
     - sources become an **Activity** timeline: date, signal badge, what each source said about the product and its production route, newest first, filterable by signal.
   - **Source pages** link every compound to its product page, not only rated ones; de-listed compounds stay unlinked.
+- **Schema-behind notice:** `/products` and product pages now show "your database is missing a migration — run `npm run db:push`" instead of crashing (or claiming "Product not found") when the live database lacks a migration. Triggered by migration 021 not being applied after a pull.
 ## Next
 
 1. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds.

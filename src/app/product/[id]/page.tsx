@@ -13,6 +13,7 @@ import { RefreshDescriptionButton } from '@/components/product/refresh-descripti
 import { RemoveButton } from '@/components/product/remove-button';
 import { ResearchButton } from '@/components/product/research-button';
 import { PageShell } from '@/components/ui/page-shell';
+import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
 import { countNameUsage } from '@/lib/compound-names';
 import {
   APPLICATION_CATEGORIES,
@@ -33,6 +34,7 @@ import {
   formatYears,
   summarizeMarket,
 } from '@/lib/research/market-summary';
+import { isMissingSchemaError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -54,7 +56,16 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
   // RLS hides rows the signed-in user doesn't own, so a missing row here
   // means either a bad id or someone else's product idea — both render the
   // same not-found state, same convention as the source detail page.
-  const product = await loadProduct(supabase, id);
+  const { product, error: productError } = await loadProduct(supabase, id);
+
+  if (isMissingSchemaError(productError)) {
+    return (
+      <PageShell email={user?.email}>
+        <h1 className="text-2xl font-semibold tracking-tight">Product Details</h1>
+        <SchemaBehindNotice message={productError!.message} />
+      </PageShell>
+    );
+  }
 
   if (!product) {
     return (
@@ -451,14 +462,14 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
 }
 
 async function loadProduct(supabase: Supabase, id: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('product_ideas')
     .select(
       'id, name, notes, interest_rating, reference_extract, reference_url, reference_source, market, molecule_class, product_name_pinned, research_status, research_error, researched_at',
     )
     .eq('id', id)
     .maybeSingle();
-  return data;
+  return { product: data, error };
 }
 
 async function loadMarketIntel(supabase: Supabase, productId: string) {

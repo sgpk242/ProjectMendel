@@ -89,17 +89,18 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-04 | Page reading + quote verification shared in `src/lib/research/page-reader.ts` | Production routes and market research use the same "only what the page says" check |
 | 2026-12-10 | `/products` is the home for triaging and comparing products (search over aliases, rate inline, restore de-listed); every non-de-listed compound links to its product page | Unrated compounds were only reachable from their source; de-listing couldn't be undone |
 | 2026-12-10 | A product's sources are shown as an activity timeline (publish date, else capture date; signal badge; the source's quote about the product) | See what's happening to a compound over time, not just which articles mention it |
+| 2026-12-10 | Every command list after a push includes the full sequence (checkout, pull, install, db:push, db:types, dev) | A per-push list missed migration 021 when two pushes were pulled together |
+| 2026-12-10 | Pages detect "database missing a migration" errors (undefined column / table / function) and show a "run `npm run db:push`" notice instead of crashing or showing not-found | The Products page crashed and product pages claimed "not found" when 021 wasn't applied |
 
 ## Working with me
 
 ### User preferences
 
-- Whenever a file is edited, tell the user the entire set of commands they
-  need to run before starting the server (e.g. `npm install` if a
-  dependency changed, `npm run db:push` / `npm run db:types` if a migration
-  changed, etc.) — not just the ones related to that specific edit.
-- That command list must always include, in order, whenever Claude pushed
-  commits this session:
+- Whenever Claude pushed commits this session, end with the full command
+  list, every time, in this order, whether or not that push needs each step.
+  The user may pull several pushes at once, so a list tailored to the last
+  push can miss a migration or dependency; every step is safe to re-run
+  (`npm install` and `npm run db:push` do nothing when nothing is new):
   1. `git checkout src/lib/types/database.ts` — the user runs
      `npm run db:types` locally against their live Supabase project, which
      rewrites this file to differ from Claude's hand-committed version;
@@ -107,10 +108,10 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
      it first.
   2. `git pull` — never assume this is implicit or obvious; state it
      explicitly every time, even though it seems basic.
-  3. Then the rest of the usual list (`npm install`, `npm run db:push`,
-     `npm run db:types`, etc.) as needed for that push's changes.
-  4. `npm run dev` to start the server — always state this explicitly as
-     the final step, every time, even though it seems basic.
+  3. `npm install`
+  4. `npm run db:push`
+  5. `npm run db:types`
+  6. `npm run dev` to start the server — always the final step.
 - State the command list as just the commands to run — no note about which
   ones were skipped or why something wasn't needed (e.g. don't add "no
   npm install needed, no new dependencies"). Silence on a command is enough.
