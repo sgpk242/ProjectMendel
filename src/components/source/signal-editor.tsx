@@ -55,12 +55,10 @@ export function SignalEditor({
         disabled={pending}
         onChange={(e) => handleChange((e.target.value || null) as FeedSignal | null)}
         title={signalType ? FEED_SIGNAL_DEFINITIONS[signalType] : 'Commercial signal'}
-        className={`rounded-full border px-2 py-0.5 text-xs outline-none transition-colors focus:border-accent disabled:opacity-50 ${
-          error
-            ? 'border-red-700/40 text-red-400'
-            : signalType
-              ? 'border-accent/50 text-accent'
-              : 'border-border text-muted hover:text-foreground'
+        // White box with black text, as on the product page: inherited light
+        // text was hard to read, especially in the browser's option list.
+        className={`rounded-full border bg-white px-2 py-0.5 text-xs text-black outline-none transition-colors focus:border-accent disabled:opacity-50 ${
+          error ? 'border-red-500' : signalType ? 'border-accent' : 'border-border'
         }`}
       >
         <option value="">None</option>
