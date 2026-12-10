@@ -45,29 +45,32 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
 - **Companies on the Competitive Intelligence page:** a directory of every company found by ingest or market research, with the products it supplies, buys or develops (linked to product pages). Search by company or product, filter by role. De-listed products are left out.
 ## Next
 
-1. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds.
-2. **Trend view** built on those events.
-3. **Scheduled feed refresh.**
-4. **Company newsrooms** as commercial sources.
-5. **Chat** with citations (currently stubbed).
-6. **GRAS notice scraping, on the Competitive Intelligence page:** new FDA GRAS notices (notifier, substance, intended use, FDA response), linked to products and companies.
-7. **Competitor sitemap monitor** (Competitive Intelligence page): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work (a new product slug, a scale-up hiring page, a removed product). Open design points:
-   - the competitor list, stored as a table;
-   - how often to fetch (needs scheduled jobs, so it relates to item 3, scheduled feed refresh);
-   - sitemap index and `lastmod` handling;
-   - how to show and triage the diffs.
-8. **Product pages, next steps** (from the 2026-12-08 review):
-   - **company detail pages** under Competitive Intelligence (sources that mention the company, notes), with supplier and buyer names on product pages linking to them;
+Reprioritized with you on 2026-12-10. Work top to bottom.
+
+1. **Company newsrooms as commercial sources:** follow a company's press or news page and bring its new posts into the Sources Feed. It belongs with the Companies directory on Competitive Intelligence. Design questions to settle first:
+   - where the newsroom URL lives (a `companies.newsroom_url` column, set by hand or found by research);
+   - how new posts are detected (read the listing page with Jina Reader, take article links not seen before);
+   - how it runs: on demand now, on a schedule once #4 exists.
+2. **GRAS notice scraper, on Competitive Intelligence:** new FDA GRAS notices (notifier, substance, intended use, FDA response), linked to products (through aliases) and companies (the notifier). Check first how the FDA GRAS Notices inventory can be fetched: a downloadable file or the web listing.
+3. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
    - **link theses to products**, and "New thesis about this product";
    - **watch a product:** one click creates a Commercial feed query for its names;
-   - **curation:**
-     - delete or add a market estimate;
-     - edit or remove a production route;
-     - edit the description;
-     - "Same as…" manual merge;
+   - **curation:** delete or add a market estimate; edit or remove a production route; edit the description; "Same as…" manual merge.
+
+   Then:
+   - **company detail pages** under Competitive Intelligence (sources that mention the company, its products, notes), with supplier and buyer names on product pages linking to them;
    - **expert brief:** facts, uncertainties and questions to ask, copyable as Markdown;
    - **research freshness:** show "running" after a reload, a stale badge after 90 days, optional automatic re-research on new commercial signals;
    - **radar:** show the market range, growth rate and new activity.
+4. **Scheduled feed refresh.** It needs scheduled jobs, which depend on the hosting decision (open question 5).
+5. **Competitor sitemap monitor** (Competitive Intelligence): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work. Needs #4. Open design points:
+   - the competitor list, stored as a table;
+   - how often to fetch;
+   - sitemap index and `lastmod` handling;
+   - how to show and triage the diffs.
+6. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds. Cheaper now that signal tags and `companies` exist.
+7. **Trend view** built on those events.
+8. **Chat** with citations (currently a stub).
 
 ## Open questions
 
