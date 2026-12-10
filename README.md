@@ -1,117 +1,366 @@
 # Mendel
 
-Personal research intelligence. Capture URLs, ingest their full content, organize
-them in a searchable dashboard, and interrogate the corpus through an LLM chat
-interface grounded in what you have read.
+Personal research intelligence for industrial biomanufacturing. Mendel captures
+URLs, fully ingests them, and turns them into a working picture of the
+industry: which compounds matter, who makes and buys them, how big their
+markets are, what's happening commercially, and the calls you're making about
+where it's all heading.
 
-**Status: Phase 3+** — ingest pipeline, searchable/filterable dashboard, quick
-actions, collections, rich source detail view, plus three new dashboard tiles:
-funding opportunities tracker, product idea radar (auto-extracted during
-ingestion), and a weekly papers feed (OpenAlex + Jina Search). Mobile capture
-via Android share sheet (PWA). Chat is still a stub.
+It serves three goals: building fluency to talk with industry experts, building
+conviction about where the industry is going, and producing commercial insight
+on biomanufactured products (commercial ingredients first, pharma starting
+materials second).
+
+Current status, next steps and open questions live in [`PROGRESS.md`](PROGRESS.md).
+Durable conventions and the decisions log live in [`CLAUDE.md`](CLAUDE.md).
 
 ## Stack
 
 | Layer | Choice |
 |---|---|
-| Framework | Next.js 16 (App Router, TypeScript) |
+| Framework | Next.js 16.3 (App Router, React 19, TypeScript) |
 | Styling | Tailwind CSS v4 |
-| Database | Supabase Postgres + pgvector |
+| Database | Supabase Postgres + pgvector, RLS on every table |
 | Auth | Supabase email/password |
+| Extraction | Jina Reader (`r.jina.ai`) |
+| LLM | Groq `openai/gpt-oss-120b`: classification, compound extraction, signal tagging, production routes, market research |
 | Embeddings | Cohere `embed-v4.0` @ 1024 dims, called directly (`api.cohere.com`) |
-| Hosting | Vercel (later — local dev for now) |
+| Discovery | OpenAlex (papers), Jina Search (open web, and wires + trade press) |
+| Reference data | PubChem PUG REST / PUG View (compound identity, descriptions, uses), Wikipedia REST |
+| Hosting | Local dev today; Vercel planned |
 
 ## Setup
 
-```bash
+Run these in PowerShell from the project folder.
+
+```powershell
 npm install
-cp .env.local.example .env.local   # fill in your keys
+Copy-Item .env.local.example .env.local   # then fill in your keys
 ```
+
+`.env.local` needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
+`SUPABASE_SECRET_KEY`, `GROQ_API_KEY`, `COHERE_API_KEY` and `JINA_API_KEY`.
+`GROQ_TPM_LIMIT` is optional (see [Groq limits](#groq-limits)).
 
 Apply the database migrations to your Supabase project:
 
-```bash
+```powershell
 npx supabase login
 npx supabase link --project-ref <your-project-ref>
 npm run db:push
 npm run db:types      # regenerate src/lib/types/database.ts from the live schema
 ```
 
-If you would rather not use the CLI, the three files in `supabase/migrations/`
-are plain SQL — run them in order in the Supabase SQL editor.
+Without the CLI, run every file in `supabase/migrations/` in order in the
+Supabase SQL editor.
 
-Then:
+Then start the app:
 
-```bash
+```powershell
 npm run dev
 ```
 
-Sign up at `/`. Supabase enables email confirmation by default, so either click
-the link in the confirmation email or turn confirmations off under
+Sign up at `/`. Supabase enables email confirmation by default: either click the
+link in the confirmation email or turn confirmations off under
 **Authentication → Sign In / Providers** for local development.
 
-## Ingest pipeline
+## Updating after a pull
 
-`/api/ingest` runs a URL through seven discrete stages, each its own module
-under `src/lib/pipeline/` so they can be tested and iterated independently:
+Run the whole sequence every time, even if only one step seems needed: several
+pushes may arrive in one pull, and every step is safe to re-run (`npm install`
+and `npm run db:push` do nothing when nothing is new).
+
+```powershell
+git checkout src/lib/types/database.ts
+git pull
+npm install
+npm run db:push
+npm run db:types
+npm run dev
+```
+
+`npm run db:types` rewrites `src/lib/types/database.ts` from your live project,
+so your copy differs from the committed one; discarding it first keeps
+`git pull` from being blocked. If a page says your database is missing a
+migration, `npm run db:push` was skipped or failed.
+
+## Using Mendel
+
+### Dashboard (`/dashboard`)
+
+- **Capture:** "Manual Source Upload" ingests any URL.
+- **Search and filter** the library: ranked full-text search plus filters for
+  source type, reading status, topic, interest rating, reading time and date.
+  Filters live in the URL, so a filtered view can be bookmarked.
+- **Quick actions** on every source card: reading status, interest rating,
+  note, collections.
+- **Tiles:**
+  - **Funding Opportunities:** manually tracked grants. Full view at `/funding`.
+  - **Product Idea Radar:** rated products, with an Industrial / Pharma toggle.
+  - **Web-Scraped Sources for Review:** new items from the Sources Feed, with
+    their signal tag, ready to dismiss or ingest.
+
+### Sources Feed (`/feed`)
+
+Saved queries discover new sources:
+
+- **Academic (OpenAlex):** scholarly papers.
+- **News (open web):** Jina Search, excluding the commercial sites.
+- **Commercial (wires & trade press):** Jina Search restricted to the
+  press-release wires and trade publications in `src/lib/feed/commercial-sites.ts`,
+  with deal terms added.
+
+Each query type shows a suggested structure and example as you add it.
+
+- **A new query runs on its own** as soon as you add it. Each query has a
+  **▶ Run** button, and shows when it last ran ("Dec 10, 3:42 PM (2 h ago)",
+  or "Never run"). **↻ Refresh all queries** runs every enabled query.
+- **Only individual, dated articles** come through. Homepages and category,
+  tag, archive, search and section pages are dropped, and so are pages with
+  no findable publish date. The date is shown on each item.
+- **Signal tags:** every item is tagged with the commercial signal it most
+  likely carries: Funding, Partnership, Acquisition, Product launch,
+  Offtake / supply, Capacity / scale-up, Regulatory, Setback, Research,
+  Market analysis or Other. Each tag comes with a one-line note on what
+  happened. Filter the feed by signal.
+- **Ingest** an item with one click (with a progress spinner). Its signal tag
+  and note follow it onto the source.
+
+### Products (`/products`)
+
+A table of every compound found in your sources, rated or not.
+
+- **Search** by any name a product goes by: generic names, abbreviations,
+  brand names.
+- **Filter** by status (rated / unrated / de-listed), market (industrial /
+  pharma / untagged) and molecule category.
+- **Sort** by interest, market size, growth rate, suppliers / buyers,
+  number of sources or most recent activity.
+- **Rate** inline, and **Re-list** products you de-listed.
+
+### Product page (`/product/[id]`)
+
+- **Header:** the generic name most sources use. Never a brand unless nothing
+  else exists. Any alias can be pinned as the header instead.
+- **Controls:** interest rating (or Re-list if de-listed), market tag
+  (industrial / pharma / both) and molecule category (small molecule,
+  oligosaccharide, peptide, protein, enzyme, nucleic acid, polysaccharide,
+  lipid, polymer, biomass, mixture, other). De-list hides a product without
+  deleting it.
+- **Summary strip:** approximate market size and growth rate, suppliers /
+  buyers found, number of sources and latest activity. Your notes sit
+  directly below.
+- **Description,** chosen by molecule category:
+  - PubChem for small molecules;
+  - Wikipedia only when one of the product's generic names has its own
+    article (brand names are never looked up);
+  - otherwise the description written from the source.
+
+  ↻ Refresh looks it up again.
+- **Market:** "Research market" researches the web for market size, growth
+  rate and main regions (see [Product research](#product-research)).
+  - The summary shows the range across recent estimates, never an average,
+    with the largest region highlighted.
+  - The table lists each estimate with its publisher and link.
+  - When the product itself has no published market size, figures for its
+    parent category are used and labelled as category-level.
+- **Also known as:** every name, brand and abbreviation sources have used,
+  with how many sources used each; PubChem synonyms are collapsed. A new
+  source using any of these names links to this product. Remove a wrong
+  alias with ×.
+- **How it's made:** production routes per source (natural extraction,
+  precision fermentation, chemical synthesis…), each with a link to the page
+  that says so.
+- **Applications:** grouped by category, each with its evidence, removable.
+- **Suppliers and buyers:** suppliers, buyers and developers, each with a
+  detail and evidence. Remove with ×, or add a company by hand.
+- **Activity:** every source that mentions the product, newest first. Each
+  shows its date, its signal tag and what it said about the product. Filter
+  by signal.
+
+### Source page (`/source/[id]`)
+
+Summary, topics, compounds with their context (rate them or open their product
+page), source type and signal pickers, similar sources, collections, notes, and
+links to theses.
+
+### Theses (`/theses`)
+
+Record calls about where the industry is going: a claim, what would change your
+mind, and a review date. Theses are sorted by review date, and open ones past
+it are flagged overdue. Resolving one (confirmed / refuted / unresolved)
+records a note and the date. On any source page, link the source to a thesis
+as supporting, contradicting or context, so evidence builds up on each call.
+Saving a thesis also suggests related sources from your library: the claim is
+embedded and matched against every chunk. Nothing is linked until you pick a
+stance.
+
+### Competitive Intelligence (`/competitive-intelligence`)
+
+The home for competitor tracking. Planned: a GRAS notice scraper, and a
+competitor sitemap monitor that flags new, removed or changed pages as
+possible signs of internal work.
+
+### Maintenance (`/maintenance`)
+
+One-off and bulk data jobs, each scoped to your session:
+
+- **Merge duplicate compounds:** reviewed before anything is written.
+- **Tag compounds** as industrial / pharma.
+- **Classify molecule categories** for existing compounds.
+- **Re-extract compounds** from sources' full text. This covers sources read
+  the old way, failed or partial extractions, and anything extracted before
+  brands, categories, production routes, companies and applications were
+  collected.
+- **Research rated products:** bulk market research, highest-rated first.
+
+### Mobile capture (Android)
+
+Mendel is a PWA you can install from Chrome on Android. Once installed, it
+appears in the Android share sheet, so you can capture any URL in two taps.
+
+1. Open Mendel in Chrome on your phone and sign in.
+2. Browser menu → **Add to Home Screen**.
+3. Share any page to **Mendel**. `/capture` opens with the URL filled in.
+   Submit with an optional rating and note. The server responds at once (202),
+   and the pipeline runs in the background.
+
+To test a local dev server on a phone, expose it through a tunnel:
+
+```powershell
+ngrok http 3000
+```
+
+Open the ngrok URL in Chrome on the phone. `next.config.ts` allows the
+`*.ngrok-free.dev` / `*.ngrok-free.app` origins so hot reload works through the
+tunnel.
+
+## How it works
+
+### Ingest pipeline
+
+`/api/ingest` (and feed ingest) runs a URL through discrete stages, one module
+each under `src/lib/pipeline/`:
 
 | Stage | File | What it does |
 |---|---|---|
-| Extract | `extract.ts` | Jina Reader — full text, title, description, published date |
-| Classify | `classify.ts` | Groq (`openai/gpt-oss-120b`) — summary, topic tags, source type, author (first 12K chars) |
-| Chunk | `chunk.ts` | Pure function — paragraph-boundary splitting, ~600 tokens/chunk, overlap |
-| Embed | `embed.ts` | Cohere `embed-v4.0` — one vector per chunk, batched, plus the source-level mean |
-| Store | `store.ts` | Writes the source row, upserts topics, upserts product ideas (compounds), inserts chunks — through the caller's RLS |
-| Similarity | `similarity.ts` | `match_sources` RPC — flags ≥0.95 cosine similarity as a duplicate, ≥0.75 as related |
-| Compounds | `compounds.ts` | Groq — biomanufacturing compounds from the **full text**, in batches of chunks, after the response (`after()`); skips references, press-release boilerplate and link lists; each compound records its source chunk |
+| Extract | `extract.ts` | Jina Reader: full text (markdown, with links), title, description, published date |
+| Classify | `classify.ts` | Groq: summary, topic tags, source type, author (first 12K characters) |
+| Chunk | `chunk.ts` | Paragraph-boundary splitting, ~600 tokens per chunk, with overlap |
+| Embed | `embed.ts` | Cohere `embed-v4.0`: one vector per chunk plus the source-level mean |
+| Store | `store.ts` | Source row, topics and chunks, through the caller's RLS |
+| Similarity | `similarity.ts` | `match_sources`: ≥0.95 cosine marks a duplicate, ≥0.75 related |
+| Compounds | `compounds.ts` | Groq over the **full text** in batches, after the response. See below. |
+| Production routes | `production.ts` | Deep dig for compounds whose route the article doesn't state. See below. |
 
-`ingest.ts` orchestrates the stages and advances `sources.ingest_status` at
-each transition, so a failure partway through is visible on the row (`ingest_error`)
-rather than silent. Compound extraction then runs after the response and is
-tracked separately on `sources.compounds_status`; `/maintenance` re-runs it
-over sources ingested before full-text extraction existed. The route runs the
-rest of the pipeline synchronously before
-responding — fine for local dev and for Vercel Pro's 300s limit at realistic
-article lengths; if that stops being true, the route becomes a thin enqueue
-against a background job, using the same `ingest_status` state machine.
+**Compounds stage:**
+- Skips references, press-release boilerplate and link lists.
+- For each compound it records: generic name, brands and abbreviations,
+  molecule category, market, the article's stated production route, companies
+  named as suppliers, buyers or developers, applications, and the passage it
+  came from.
+- Matching (`storeCompounds`): by PubChem ID first, then through any alias in
+  `product_aliases`. So a later source that uses only a brand name lands on
+  the same product.
 
-Requires `JINA_API_KEY`, `GROQ_API_KEY`, and `COHERE_API_KEY` in
-`.env.local`.
+**Production-route deep dig:**
+- Follows up to 3 relevant links from the article, then runs one web search
+  per compound still unknown, reading at most 5 pages.
+- A route is kept only when Groq quotes a sentence that's on the page.
 
-Compound extraction sizes each Groq request to fit your tier's
-tokens-per-minute limit, which Groq counts as input plus `max_tokens`. Set
-`GROQ_TPM_LIMIT` (default 8000, the free tier). On the free tier a long paper
-takes roughly 10–12 minutes, and its daily token cap can stall a large
-re-extraction backfill until it resets; a paid tier with a higher
-`GROQ_TPM_LIMIT` makes both much faster. A batch Groq still rejects as too
-large is split in half and retried.
+`ingest.ts` advances `sources.ingest_status` at each step, so a failure partway
+is visible on the row (`ingest_error`) and can be retried. Compound extraction
+and the production dig run after the response, tracked on
+`sources.compounds_status` and `sources.production_status`.
 
-## Dashboard search & filtering
+### Feed
+
+`src/lib/feed/run-queries.ts` runs queries. For "Refresh all" it runs every
+enabled query; `POST /api/feed/refresh` with `{ queryId }` runs just one.
+For each query it:
+1. searches OpenAlex or Jina, dropping listing pages (`listing-page.ts`) and
+   undated pages (`article-date.ts`);
+2. inserts new items, skipping duplicates;
+3. stamps `last_run_at`.
+
+Then `signal.ts` tags unclassified items with Groq, using each item's title
+and snippet.
+
+### Product research
+
+`src/lib/research/` researches one product on demand. It:
+1. searches market-report press releases (GlobeNewswire, PR Newswire, Business
+   Wire), the open web, and producer and customer pages;
+2. reads at most 8 pages, with one Groq call per page extracting market
+   estimates, companies and applications together;
+3. keeps an item only when its quote appears on that page
+   (`page-reader.ts`, shared with the production dig).
+
+Only figures stated in US dollars go into the summary range; others are listed
+as written. If no market size is found for the product, it repeats for the
+parent category. Compounds with a PubChem ID also get applications from
+PubChem's "Use and Manufacturing" section.
+
+### Groq limits
+
+Groq counts each request's input plus `max_tokens` against your
+tokens-per-minute (TPM) limit. Extraction and research size every request to
+fit `GROQ_TPM_LIMIT` (default 8000, the free tier); a batch Groq still rejects
+as too large is split and retried. On the free tier, a long paper takes about
+10–12 minutes, and the daily token cap can stall a large backfill until it
+resets. A paid tier with a higher `GROQ_TPM_LIMIT` makes both much faster.
+
+### Dashboard search
 
 `/dashboard` is backed by one RPC, `search_sources`
-(`supabase/migrations/004_search_sources_rpc.sql`), which handles ranked
-full-text search, every facet filter, sorting, and pagination in a single
-round trip:
+(`supabase/migrations/004_search_sources_rpc.sql`). It does ranked full-text
+search over `sources.fts` (title > summary > note > body), every facet filter,
+sorting, and offset pagination (30 per page, with a window-function total) in
+a single round trip. A source whose topic name matches the query is still
+returned, at a lower rank.
 
-- **Search** runs `websearch_to_tsquery` against the existing `sources.fts`
-  column (weighted title > summary > note > body) and ranks with
-  `ts_rank_cd`, so title matches surface first. A source whose *topic name*
-  matches the query but whose text doesn't is still returned, at a lower
-  fixed rank — covering "I know I tagged something EPA-related" as well as
-  "I know the word EPA is somewhere in it".
-- **Filters** — source type, reading status, topic, interest-rating range,
-  reading-time bucket, and date range — all compose as SQL predicates in the
-  same query, and are encoded in the URL (`src/lib/search-params.ts`) so a
-  filtered view is shareable/bookmarkable and survives a refresh.
-- **Pagination** is offset-based, 30 per page, using a window-function
-  `total_count` from the same query rather than a second round trip.
+## Schema notes
 
-Every source card carries inline quick actions — reading status, interest
-rating, note, and collection membership — that PATCH `/api/source/[id]` (or
-POST/DELETE the collections endpoints) and refresh in place; the same
-controls appear, enlarged, on the source detail page alongside topic
-relevance scores, similar sources (from `source_similarities`), and
-collection memberships.
+The data model lives in `supabase/migrations/`. Decisions that are cheap now
+and expensive later:
+
+- **`vector(1024)` throughout.** This stays under pgvector's 2000-dimension
+  limit for HNSW indexes. `chunks.embedding_model` records which model
+  produced each row, so a model change can re-embed incrementally.
+- **`sources.url_canonical`.** Sources are deduplicated on a normalized URL
+  (`src/lib/url.ts`), so tracking parameters don't create duplicates.
+- **`ingest_status` is separate from `status`.** `status` tracks reading;
+  `ingest_status` tracks the pipeline, so a half-ingested row is retryable
+  and never mistaken for an unread one.
+- **`chunks.user_id` is denormalized** so RLS on the hottest table is a plain
+  indexed check. **`sources.fts` is a generated column**, so it can be ranked
+  directly.
+- **Compound identity.** `product_ideas` is unique on `(user_id, pubchem_cid)`
+  when PubChem resolves the name; a CID is only accepted when the name is one
+  of PubChem's synonyms for it. Otherwise it's unique on the lower-cased name.
+  PubChem lookups are cached in the shared `compound_lookups` table.
+- **`product_aliases`** holds every name a product goes by (names, brands,
+  abbreviations, PubChem synonyms), unique per user, so one alias belongs to
+  exactly one product. It drives matching.
+  `source_product_ideas.names_used` records which names each source used, and
+  the header is the generic name the most sources use.
+- **Production routes** are stored per source–compound link (`method`,
+  `detail`, `evidence_url`), since different producers make the same compound
+  differently.
+- **`companies`** is one row per company per user, matched on a normalized
+  name with legal suffixes dropped. `product_companies` links companies to
+  products as supplier / buyer / developer, with evidence, and future
+  structured events will reuse it.
+- **`market_estimates`** keeps each published estimate separately (publisher,
+  years, USD values, CAGR, regions, quote). The product page shows the range
+  across them, never an average. A product's previous research estimates are
+  replaced when it is researched again.
+- **`signal_type`** (enum `feed_signal`) is set on feed items by Groq and
+  copied to the source when an item is ingested. It's editable on the source
+  page.
+- **`source_similarities` stores each pair once** (`source_a_id < source_b_id`).
+- Vector search goes through the `match_chunks` / `match_sources` RPCs, which
+  are `SECURITY INVOKER` so the caller's RLS applies.
 
 ## Scripts
 
@@ -121,50 +370,14 @@ collection memberships.
 | `npm run build` | Production build |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest unit tests (`src/**/*.test.ts`), offline, no keys needed |
-| `npm run test:db` | pgTAP database tests (`supabase/tests/`) against the local Supabase stack — run `npx supabase start` first (needs Docker Desktop) |
+| `npm test` | Vitest unit tests (`src/**/*.test.ts`); offline, no keys needed |
+| `npm run test:db` | pgTAP database tests (`supabase/tests/`) against the local Supabase stack; run `npx supabase start` first (needs Docker Desktop) |
 | `npm run db:push` | Apply migrations to the linked project |
 | `npm run db:types` | Regenerate `src/lib/types/database.ts` |
-| `npm run db:diff` | Diff local schema against the linked project |
+| `npm run db:diff` | Diff the local schema against the linked project |
 
-## Schema notes
-
-The data model lives in `supabase/migrations/`. A few decisions that are cheap
-now and expensive later:
-
-- **`vector(1024)` throughout.** 1024 sits under pgvector's 2000-dimension
-  ceiling for HNSW indexes, so both vector columns are directly indexable.
-  Changing the dimension means dropping the indexes and re-embedding the corpus;
-  `chunks.embedding_model` records which model produced each row so that
-  migration can be done incrementally.
-- **`sources.url_canonical`.** Dedup keys off a normalized URL
-  (`src/lib/url.ts`), not the raw one, so the same article arriving with
-  different `utm_*` parameters is recognized as one source.
-- **`ingest_status` is separate from `status`.** `status` tracks *reading*
-  (unread → synthesized); `ingest_status` tracks the *pipeline*. Ingestion is
-  multi-step and fails partway on flaky URLs, and a half-ingested row has to be
-  distinguishable from an unread one so it can be retried.
-- **`chunks.user_id` is denormalized** from `sources`. Chunks are what every RAG
-  query touches, and carrying the owner there lets RLS use a plain indexed
-  predicate instead of a correlated subquery on every candidate row.
-- **`sources.fts` is a generated column**, weighted title > summary > note >
-  body. Being a real column rather than an expression index means queries can
-  `ts_rank` it directly, which is what hybrid keyword+vector retrieval needs.
-- **Compounds dedupe on PubChem CID.** Each extracted compound name (then its
-  aliases) is looked up in PubChem (`src/lib/pubchem.ts`, cached in
-  `compound_lookups`, ≤5 requests/s) and `product_ideas` is unique on
-  `(user_id, pubchem_cid)`, so synonyms like "Reb M" and "rebaudioside M" are
-  one row. Names that don't resolve (mixtures, enzymes, brand-only products)
-  fall back to `lower(name)`. A CID is only accepted when the queried name is
-  one of PubChem's synonyms for it. Existing duplicates are merged through a
-  reviewed flow on `/maintenance`.
-- **`source_similarities` stores each pair once**, enforced by
-  `CHECK (source_a_id < source_b_id)`. Only symmetric relationship types exist
-  for now; a directional one (`updates`) needs an explicit direction column.
-
-Vector search goes through the `match_chunks` / `match_sources` RPCs — PostgREST
-cannot express `ORDER BY embedding <=> $1`. Both are `SECURITY INVOKER` so the
-caller's RLS applies, and neither returns embedding columns.
+Before every commit: `npm run build` → `npm run typecheck` → `npm run lint` →
+`npm test`.
 
 ## Security
 
@@ -175,71 +388,34 @@ caller's RLS applies, and neither returns embedding columns.
 - `SUPABASE_SECRET_KEY` bypasses RLS. Any server code using it must filter by
   `user_id` explicitly.
 
-## Dashboard tiles
-
-Three intelligence tiles sit above the source list on `/dashboard`:
-
-| Tile | What it does | Data source |
-|---|---|---|
-| **Funding Opportunities** | Manually tracked grants — title, org, amount, deadline, link. CRUD via `/api/funding`. Full management at `/funding`. | `funding_opportunities` table |
-| **Product Idea Radar** | Biomanufacturing compounds auto-extracted by the LLM during ingestion. Visible per-source on the detail page; appears on the dashboard only once you assign an interest rating (1-5). An **Industrial / Pharma** toggle filters by each compound's market tag (set during extraction, backfilled on `/maintenance`, editable on the product page); compounds tagged Both, or not yet tagged, show under either. | `product_ideas` + `source_product_ideas` junction |
-| **Web-Scraped Sources for Review** | Discovers papers (OpenAlex), open-web news (Jina Search), and commercial news (Jina Search restricted to press-release wires and trade press listed in `src/lib/feed/commercial-sites.ts`, with deal terms added) matching your queries. Queries can be custom or bulk-imported from existing topics (as OpenAlex queries). Manual refresh trigger; items are triaged and one-click ingested into the corpus. Full view at `/feed`. | `feed_queries` + `feed_items` tables |
-
-## Theses
-
-`/theses` records calls about where the industry is going: a claim, what
-would change your mind, and a review date. Theses
-are sorted by review date, and open ones past it are flagged overdue.
-Resolving one (confirmed / refuted / unresolved) records a note and the
-date. On any source's detail page, link the source to a thesis with a
-stance — supports, contradicts, or context — so evidence accumulates on
-each call. Saving a thesis also searches your library for related sources
-(the claim is embedded and matched against every chunk, best passage per
-source) and lists them on the thesis; nothing is linked until you pick a
-stance. Tables: `theses`, `thesis_sources` (migrations 013–014).
-
-## Mobile capture (Android)
-
-Mendel is a PWA installable from Chrome on Android. Once installed, it appears
-in the Android share sheet so you can capture any URL in two taps without leaving
-your browser.
-
-**Install:**
-1. Open Mendel in Chrome on your phone and sign in
-2. Tap the browser menu → **Add to Home Screen**
-3. The Mendel icon now appears in your home screen and in the Android share sheet
-
-**How it works:**
-- Tapping "Mendel" in the share sheet opens the `/capture` page with the URL
-  pre-filled
-- Submit with an optional interest rating and note — the server responds
-  immediately (202) and runs the full ingest pipeline in the background
-- You're redirected to the dashboard where the newly captured source appears
-  with `ingest_status: pending`, then updates to `complete` as the pipeline
-  finishes
-
-**Local dev testing on a phone:** run the dev server and expose it through
-a tunnel (e.g. ngrok):
-
-```powershell
-ngrok http 3000
-```
-
-Open the ngrok URL in Chrome on your phone. The service worker handles ngrok's
-free-tier interstitial for the manifest fetch automatically.
-
-`next.config.ts` includes `allowedDevOrigins` for `*.ngrok-free.dev` and
-`*.ngrok-free.app` so HMR works through the tunnel.
-
 ## Roadmap
 
-- **Phase 0** — scaffolding, schema, auth. ✅
-- **Phase 1** — ingest pipeline: fetch, extract, chunk, embed, classify, dedup. ✅
-- **Phase 2** — dashboard search/filtering, quick actions, collections CRUD,
-  rich source detail view. ✅
-- **Phase 3** — dashboard tiles: funding tracker, product idea radar (auto-extracted
-  compounds), weekly papers feed (OpenAlex + Jina Search). ✅
-- **Phase 3+** — mobile capture via Android share sheet (PWA + Web Share Target API),
-  async ingest for instant mobile response, Wikipedia descriptions on product pages. ✅
-- **Phase 4** — RAG chat with citations, hybrid keyword + vector retrieval.
-- **Phase 5** — contradiction detection, deeper collection tooling.
+Done:
+- the ingest pipeline;
+- the dashboard and library;
+- the feed with commercial signals;
+- theses;
+- product identity (aliases, molecule categories, production routes) and
+  market intel;
+- the Products page;
+- mobile capture.
+
+Next (see [`PROGRESS.md`](PROGRESS.md) for detail and open questions):
+
+1. Structured event extraction: dated launches, partnerships, funding,
+   offtake, capacity and approvals, linked to companies and products.
+2. A trend view built on those events.
+3. Scheduled feed refresh.
+4. Company newsrooms as commercial sources.
+5. Chat with citations (hybrid keyword and vector retrieval); currently a
+   stub.
+6. A GRAS notice scraper on the Competitive Intelligence page.
+7. A competitor sitemap monitor.
+8. Product page follow-ups:
+   - company pages;
+   - theses linked to products;
+   - "watch a product";
+   - editing market estimates and production routes;
+   - an expert brief;
+   - research freshness;
+   - a smarter radar.

@@ -44,3 +44,41 @@ export function DelistButton({ productId }: { productId: string }) {
     </button>
   );
 }
+
+/**
+ * Brings a de-listed product back: interest_rating 0 → null (never rated),
+ * so it shows in lists again and can be rated.
+ */
+export function RelistButton({ productId, compact = false }: { productId: string; compact?: boolean }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+
+  async function handleRelist() {
+    setPending(true);
+    try {
+      const response = await fetch(`/api/product-ideas/${productId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ interest_rating: null }),
+      });
+      if (response.ok) router.refresh();
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleRelist}
+      disabled={pending}
+      className={
+        compact
+          ? 'text-xs text-accent hover:underline disabled:opacity-50'
+          : 'rounded-md border border-accent/50 px-3 py-1.5 text-sm text-accent hover:bg-accent/10 disabled:opacity-50'
+      }
+    >
+      {pending ? 'Re-listing…' : 'Re-list'}
+    </button>
+  );
+}

@@ -75,3 +75,23 @@ describe('lookupPubChem', () => {
     expect((await lookupPubChem('squalene')).cid).toBe(638072);
   });
 });
+
+describe('parsePubChemUses', () => {
+  it('collects every text string in the section, deduplicated', async () => {
+    const { parsePubChemUses } = await import('./pubchem');
+    const body = {
+      Record: {
+        Section: [
+          {
+            Section: [
+              { Information: [{ Value: { StringWithMarkup: [{ String: 'Flavoring agent' }, { String: ' Fragrance ' }] } }] },
+              { Information: [{ Value: { StringWithMarkup: [{ String: 'Flavoring agent' }] } }], Section: [{ Information: [{ Value: { StringWithMarkup: [{ String: 'Pharmaceutical intermediate' }] } }] }] },
+            ],
+          },
+        ],
+      },
+    };
+    expect(parsePubChemUses(body)).toEqual(['Flavoring agent', 'Fragrance', 'Pharmaceutical intermediate']);
+    expect(parsePubChemUses(null)).toEqual([]);
+  });
+});

@@ -4,7 +4,9 @@ import { signOut } from '@/app/auth/actions';
 
 const LINKS = [
   { href: '/dashboard', label: 'Dashboard' },
+  { href: '/products', label: 'Products' },
   { href: '/theses', label: 'Theses' },
+  { href: '/competitive-intelligence', label: 'Competitive Intelligence' },
   { href: '/chat', label: 'Chat' },
   { href: '/maintenance', label: 'Maintenance' },
 ] as const;

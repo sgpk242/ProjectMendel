@@ -72,17 +72,35 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-11-14 | Junction-table links require owning both sides, on insert and update (`source_product_ideas`, migration 017) | Re-extraction upserts links; without an update policy RLS rejected them |
 | 2026-11-15 | Groq request size derived from `GROQ_TPM_LIMIT` (input + `max_tokens` must fit); split and retry on 413 | Free tier rejects any single request over 8000 tokens; fixed-size batches lost compounds |
 | 2026-11-16 | Vitest unit tests + pgTAP database tests; status moved from CLAUDE.md to `PROGRESS.md` | Guard fixes against regressions; keep CLAUDE.md to durable rules |
+| 2026-11-16 | Feed web results must be individual, dated articles: listing pages (homepages, category / tag / archive / search pages) dropped by URL and title; undated results dropped | Category pages and homepages crowded out articles; an article has a title and a publish date |
+| 2026-11-16 | Feed items classified by commercial signal (funding, partnership, acquisition, product launch, offtake / supply, capacity, regulatory, setback, research, market analysis) from title + snippet; the signal follows the item onto the source when ingested (018, 019) | Deal articles worth reading often name no compound; tags travel with the article into the library |
+| 2026-11-16 | Products get a molecule class (small molecule, protein, enzyme, …); descriptions chosen by class: PubChem for small molecules, Wikipedia only on an exact-title match for a generic name, else the source's own description (020) | Wikipedia search on the brand "Sweelin" returned the composer Sweelinck; proteins and brands rarely have a PubChem or Wikipedia entry |
+| 2026-11-16 | Descriptions are refreshed per product with a Refresh button, not reset in bulk | Most cached descriptions are fine; fix the wrong ones where they're noticed |
+| 2026-11-16 | `product_aliases`: every name a compound goes by (names, brands, abbreviations, PubChem synonyms), unique per user; new mentions match on CID, then any alias (020) | A later source using only a brand name must land on the same product page |
+| 2026-11-16 | Product header = the generic name used by the most sources (counted from `source_product_ideas.names_used`), never a brand unless nothing else exists; can be pinned by hand | Show the most common term; counting per link keeps re-extraction from inflating counts |
+| 2026-11-16 | Production route (method, detail, evidence URL) stored per source–compound link; found from the article, else by a deep dig at ingest: up to 3 relevant article links, then one web search per compound, at most 5 pages, quote-verified | Different producers make the same compound different ways; the route is often on the company's page, not the article |
+| 2026-11-16 | GRAS notice scraping deferred to the roadmap | Logged as a next step |
+| 2026-11-16 | Major decisions are logged in CLAUDE.md as they're made, not only on request | Keep the log current |
+| 2026-12-04 | Competitive Intelligence page created as the home for competitor tools (GRAS scraper, sitemap monitor); GRAS moved off the feed | Competitor tracking is a separate workflow from source discovery |
+| 2026-12-04 | Product market intel (market size, suppliers / buyers / developers, applications) researched on demand per product (plus a `/maintenance` bulk run for rated products), not at ingest; every item quote-verified against its page; at most 8 pages per run (021) | Groq free-tier budget; report figures and company claims need evidence |
+| 2026-12-04 | Market size shown as the range across recent estimates (last 3 years), never averaged; each estimate listed with publisher and link; parent-category figures used and labelled when the product has none | Report firms define markets differently; niche compounds rarely have their own report |
+| 2026-12-04 | `companies` is its own owner-scoped table (matched on a normalized name, legal suffixes dropped), shared by products and future structured events | One company across products and events |
+| 2026-12-04 | Suppliers and buyers found by ingest or research go straight onto the product page (removable), not into a review queue | Every entry carries its evidence; review queues pile up |
+| 2026-12-04 | Page reading + quote verification shared in `src/lib/research/page-reader.ts` | Production routes and market research use the same "only what the page says" check |
+| 2026-12-10 | `/products` is the home for triaging and comparing products (search over aliases, rate inline, restore de-listed); every non-de-listed compound links to its product page | Unrated compounds were only reachable from their source; de-listing couldn't be undone |
+| 2026-12-10 | A product's sources are shown as an activity timeline (publish date, else capture date; signal badge; the source's quote about the product) | See what's happening to a compound over time, not just which articles mention it |
+| 2026-12-10 | Every command list after a push includes the full sequence (checkout, pull, install, db:push, db:types, dev) | A per-push list missed migration 021 when two pushes were pulled together |
+| 2026-12-10 | Pages detect "database missing a migration" errors (undefined column / table / function) and show a "run `npm run db:push`" notice instead of crashing or showing not-found | The Products page crashed and product pages claimed "not found" when 021 wasn't applied |
 
 ## Working with me
 
 ### User preferences
 
-- Whenever a file is edited, tell the user the entire set of commands they
-  need to run before starting the server (e.g. `npm install` if a
-  dependency changed, `npm run db:push` / `npm run db:types` if a migration
-  changed, etc.) — not just the ones related to that specific edit.
-- That command list must always include, in order, whenever Claude pushed
-  commits this session:
+- Whenever Claude pushed commits this session, end with the full command
+  list, every time, in this order, whether or not that push needs each step.
+  The user may pull several pushes at once, so a list tailored to the last
+  push can miss a migration or dependency; every step is safe to re-run
+  (`npm install` and `npm run db:push` do nothing when nothing is new):
   1. `git checkout src/lib/types/database.ts` — the user runs
      `npm run db:types` locally against their live Supabase project, which
      rewrites this file to differ from Claude's hand-committed version;
@@ -90,10 +108,10 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
      it first.
   2. `git pull` — never assume this is implicit or obvious; state it
      explicitly every time, even though it seems basic.
-  3. Then the rest of the usual list (`npm install`, `npm run db:push`,
-     `npm run db:types`, etc.) as needed for that push's changes.
-  4. `npm run dev` to start the server — always state this explicitly as
-     the final step, every time, even though it seems basic.
+  3. `npm install`
+  4. `npm run db:push`
+  5. `npm run db:types`
+  6. `npm run dev` to start the server — always the final step.
 - State the command list as just the commands to run — no note about which
   ones were skipped or why something wasn't needed (e.g. don't add "no
   npm install needed, no new dependencies"). Silence on a command is enough.
@@ -103,4 +121,4 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 ### Progress and wrap-up
 
 - At each milestone (a feature, fix or migration landed, or a question opened or answered), update `PROGRESS.md`: done / next / open questions, plus its "Last updated" date.
-- When I say "Update CLAUDE.md with today's decisions", append rows to the decisions log only. Never delete old decisions, and never put session status in CLAUDE.md.
+- Append major decisions to the decisions log as they're made, in the same commit as the change. Never delete old decisions, and never put session status in CLAUDE.md.

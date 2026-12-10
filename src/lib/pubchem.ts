@@ -173,7 +173,8 @@ function throttle(): Promise<void> {
 }
 
 /**
- * GET (or POST with a form body) a PUG REST path. Returns null when PubChem
+ * GET (or POST with a form body) a PUG REST path (or a full PubChem URL,
+ * e.g. PUG View). Returns null when PubChem
  * says the input doesn't match anything (404, or 400 for a name it can't
  * parse); retries with backoff on 503/429, which is how PubChem signals
  * throttling or overload.
@@ -181,7 +182,7 @@ function throttle(): Promise<void> {
 async function pubchemRequest(path: string, formBody?: string): Promise<unknown | null> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     await throttle();
-    const res = await fetch(`${BASE}${path}`, {
+    const res = await fetch(path.startsWith('https://') ? path : `${BASE}${path}`, {
       method: formBody ? 'POST' : 'GET',
       headers: {
         Accept: 'application/json',
@@ -204,4 +205,69 @@ async function pubchemRequest(path: string, formBody?: string): Promise<unknown 
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+type DescriptionResponse = {
+  InformationList?: {
+    Information?: { CID?: number; Description?: string; DescriptionSourceName?: string }[];
+  };
+};
+
+/** The first description PubChem lists for a compound, or null. */
+export function parsePubChemDescription(body: unknown): string | null {
+  const info = (body as DescriptionResponse | null)?.InformationList?.Information ?? [];
+  const entry = info.find((i) => typeof i.Description === 'string' && i.Description.trim());
+  return entry?.Description?.trim() ?? null;
+}
+
+/**
+ * PubChem's description of a compound, with a link to its page. Null when
+ * PubChem has no description for it.
+ */
+export async function fetchPubChemDescription(cid: number): Promise<{ extract: string; url: string } | null> {
+  const body = await pubchemRequest(`/compound/cid/${cid}/description/JSON`);
+  const extract = parsePubChemDescription(body);
+  return extract ? { extract, url: `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}` } : null;
+}
+
+type PugViewNode = {
+  Section?: PugViewNode[];
+  Information?: { Value?: { StringWithMarkup?: { String?: string }[] } }[];
+};
+
+/** Every text string in a PUG View record, deduplicated, in document order. */
+export function parsePubChemUses(body: unknown): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const walk = (node: PugViewNode | undefined) => {
+    if (!node) return;
+    for (const info of node.Information ?? []) {
+      for (const item of info.Value?.StringWithMarkup ?? []) {
+        const text = item.String?.trim();
+        if (text && !seen.has(text)) {
+          seen.add(text);
+          out.push(text);
+        }
+      }
+    }
+    for (const child of node.Section ?? []) walk(child);
+  };
+  walk((body as { Record?: PugViewNode } | null)?.Record);
+  return out;
+}
+
+/**
+ * PubChem's "Use and Manufacturing" section for a compound, as one text
+ * block (uses, industry uses, consumer uses), or null when it has none.
+ */
+export async function fetchPubChemUses(cid: number): Promise<{ text: string; url: string } | null> {
+  const body = await pubchemRequest(
+    `https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/${cid}/JSON?heading=Use+and+Manufacturing`,
+  );
+  const lines = parsePubChemUses(body);
+  if (lines.length === 0) return null;
+  return {
+    text: lines.join('\n').slice(0, 8000),
+    url: `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}#section=Use-and-Manufacturing`,
+  };
 }

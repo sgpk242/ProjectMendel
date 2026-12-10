@@ -6,12 +6,18 @@ import { useState } from 'react';
 import {
   FEED_ITEM_STATUSES,
   FEED_ITEM_STATUS_LABELS,
+  FEED_SIGNALS,
+  FEED_SIGNAL_DEFINITIONS,
+  FEED_SIGNAL_LABELS,
+  type FeedSignal,
   FEED_SOURCE_TYPES,
   FEED_SOURCE_TYPE_LABELS,
   type FeedItemStatus,
   type FeedSourceType,
 } from '@/lib/constants';
 import type { FeedItem, FeedQuery } from '@/lib/types/database';
+import { Spinner } from '@/components/ui/spinner';
+import { formatLastRun } from '@/lib/feed/last-run';
 
 /**
  * How to phrase a query for each search type. Each search works differently,
@@ -37,6 +43,30 @@ const QUERY_GUIDES: Record<FeedSourceType, { structure: string; example: string;
   },
 };
 
+type RefreshResponse = {
+  added?: number;
+  skipped?: { listing: number; undated: number };
+  classified?: number;
+  errors?: string[];
+  error?: string;
+  message?: string;
+};
+
+function summarizeRefresh(ok: boolean, body: RefreshResponse): string {
+  if (!ok) return body.error ?? 'Refresh failed';
+  if (body.message) return body.message;
+  const parts = [`${body.added ?? 0} new`];
+  const skipped = (body.skipped?.listing ?? 0) + (body.skipped?.undated ?? 0);
+  if (skipped > 0) {
+    parts.push(
+      `skipped ${body.skipped!.listing} listing ${body.skipped!.listing === 1 ? 'page' : 'pages'} and ${body.skipped!.undated} undated`,
+    );
+  }
+  if (body.classified) parts.push(`${body.classified} classified`);
+  const summary = parts.join(' · ');
+  return body.errors?.length ? `${summary}. Errors: ${body.errors.join('; ')}` : summary;
+}
+
 type Props = {
   queries: FeedQuery[];
   items: FeedItem[];
@@ -53,16 +83,53 @@ export function FeedView({ queries, items, newCount }: Props) {
   const [newQueryText, setNewQueryText] = useState('');
   const [newQueryType, setNewQueryType] = useState<FeedSourceType>('commercial');
   const [actionId, setActionId] = useState<string | null>(null);
+  const [ingestingId, setIngestingId] = useState<string | null>(null);
+  const [ingestErrors, setIngestErrors] = useState<Record<string, string>>({});
   const [showQueries, setShowQueries] = useState(false);
+  const [signalFilter, setSignalFilter] = useState<FeedSignal | 'all'>('all');
+  const [refreshSummary, setRefreshSummary] = useState<string | null>(null);
+  const [runningQueryId, setRunningQueryId] = useState<string | null>(null);
 
-  const filteredItems =
+  const statusItems =
     activeTab === 'all' ? items : items.filter((i) => i.status === activeTab);
+  const filteredItems =
+    signalFilter === 'all' ? statusItems : statusItems.filter((i) => i.signal_type === signalFilter);
+  const signalCounts = new Map<FeedSignal, number>();
+  for (const item of statusItems) {
+    if (item.signal_type) signalCounts.set(item.signal_type, (signalCounts.get(item.signal_type) ?? 0) + 1);
+  }
+
+  /**
+   * Run every enabled query, or just one (`query`), then show what came
+   * back and refresh the page.
+   */
+  async function runRefresh(query?: { id: string; text: string }) {
+    setRefreshSummary(null);
+    const label = query ? `"${query.text}"` : 'all queries';
+    try {
+      const res = await fetch('/api/feed/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(query ? { queryId: query.id } : {}),
+      });
+      const body = (await res.json().catch(() => ({}))) as RefreshResponse;
+      setRefreshSummary(`Last refresh — ${label}: ${summarizeRefresh(res.ok, body)}`);
+    } catch {
+      setRefreshSummary(`Last refresh — ${label}: failed (network error)`);
+    }
+    router.refresh();
+  }
 
   async function handleRefresh() {
     setRefreshing(true);
-    await fetch('/api/feed/refresh', { method: 'POST' });
+    await runRefresh();
     setRefreshing(false);
-    router.refresh();
+  }
+
+  async function handleRunQuery(id: string, text: string) {
+    setRunningQueryId(id);
+    await runRefresh({ id, text });
+    setRunningQueryId(null);
   }
 
   async function handleImportTopics() {
@@ -72,22 +139,29 @@ export function FeedView({ queries, items, newCount }: Props) {
     router.refresh();
   }
 
+  /** Save a new query, then run just that query so its results show right away. */
   async function handleCreateQuery(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSavingQuery(true);
     const data = new FormData(e.currentTarget);
-    await fetch('/api/feed/queries', {
+    const queryText = String(data.get('queryText') ?? '');
+    const res = await fetch('/api/feed/queries', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        queryText: data.get('queryText'),
-        sourceType: data.get('sourceType'),
-      }),
+      body: JSON.stringify({ queryText, sourceType: data.get('sourceType') }),
     });
+    const created = (await res.json().catch(() => null)) as { id?: string; error?: string } | null;
     setSavingQuery(false);
     setNewQueryText('');
     setAddingQuery(false);
-    router.refresh();
+    if (res.ok && created?.id) {
+      // Show the new row (with its Running… spinner) before the run finishes.
+      router.refresh();
+      await handleRunQuery(created.id, queryText);
+    } else {
+      setRefreshSummary(`Couldn't add the query: ${created?.error ?? `HTTP ${res.status}`}`);
+      router.refresh();
+    }
   }
 
   async function handleDeleteQuery(id: string) {
@@ -128,7 +202,18 @@ export function FeedView({ queries, items, newCount }: Props) {
 
   async function handleIngest(id: string) {
     setActionId(id);
-    await fetch(`/api/feed/${id}/ingest`, { method: 'POST' });
+    setIngestingId(id);
+    setIngestErrors((prev) => ({ ...prev, [id]: '' }));
+    try {
+      const res = await fetch(`/api/feed/${id}/ingest`, { method: 'POST' });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setIngestErrors((prev) => ({ ...prev, [id]: body.error ?? `Ingest failed (${res.status})` }));
+      }
+    } catch {
+      setIngestErrors((prev) => ({ ...prev, [id]: 'Ingest failed: network error' }));
+    }
+    setIngestingId(null);
     setActionId(null);
     router.refresh();
   }
@@ -139,7 +224,7 @@ export function FeedView({ queries, items, newCount }: Props) {
       <div className="flex flex-wrap items-center gap-3">
         <button
           onClick={handleRefresh}
-          disabled={refreshing}
+          disabled={refreshing || runningQueryId !== null}
           className="rounded bg-accent px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
         >
           {refreshing ? 'Refreshing…' : '↻ Refresh all queries'}
@@ -154,6 +239,7 @@ export function FeedView({ queries, items, newCount }: Props) {
           {newCount} new {newCount === 1 ? 'item' : 'items'}
         </span>
       </div>
+      {refreshSummary && <p className="mt-2 text-xs text-muted">{refreshSummary}</p>}
 
       {/* Queries section */}
       {showQueries && (
@@ -197,15 +283,23 @@ export function FeedView({ queries, items, newCount }: Props) {
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted">
-                  {q.last_run_at && (
-                    <span>
-                      Last run:{' '}
-                      {new Date(q.last_run_at).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </span>
-                  )}
+                  <span title={q.last_run_at ?? undefined}>
+                    {q.last_run_at ? `Last run: ${formatLastRun(q.last_run_at)}` : formatLastRun(null)}
+                  </span>
+                  <button
+                    onClick={() => handleRunQuery(q.id, q.query_text)}
+                    disabled={runningQueryId !== null || refreshing}
+                    className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-accent hover:bg-accent/10 disabled:opacity-50"
+                    title="Run just this query"
+                  >
+                    {runningQueryId === q.id ? (
+                      <>
+                        <Spinner /> Running…
+                      </>
+                    ) : (
+                      '▶ Run'
+                    )}
+                  </button>
                   <button
                     onClick={() => handleDeleteQuery(q.id)}
                     className="text-red-400 hover:text-red-300"
@@ -311,6 +405,28 @@ export function FeedView({ queries, items, newCount }: Props) {
         ))}
       </div>
 
+      {/* Signal filter */}
+      {signalCounts.size > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {(['all', ...FEED_SIGNALS] as const)
+            .filter((s) => s === 'all' || signalCounts.has(s))
+            .map((s) => (
+              <button
+                key={s}
+                onClick={() => setSignalFilter(s)}
+                title={s === 'all' ? undefined : FEED_SIGNAL_DEFINITIONS[s]}
+                className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                  signalFilter === s
+                    ? 'border-accent bg-accent/20 text-accent'
+                    : 'border-border text-muted hover:text-foreground'
+                }`}
+              >
+                {s === 'all' ? 'All signals' : `${FEED_SIGNAL_LABELS[s]} (${signalCounts.get(s)})`}
+              </button>
+            ))}
+        </div>
+      )}
+
       {/* Feed items */}
       <div className="mt-4 space-y-3">
         {filteredItems.length === 0 ? (
@@ -350,7 +466,18 @@ export function FeedView({ queries, items, newCount }: Props) {
                         ? 'Academic'
                         : 'Web'}
                     </span>
+                    {item.signal_type && (
+                      <span
+                        title={FEED_SIGNAL_DEFINITIONS[item.signal_type]}
+                        className="rounded bg-accent/15 px-1.5 py-0.5 font-medium text-accent"
+                      >
+                        {FEED_SIGNAL_LABELS[item.signal_type]}
+                      </span>
+                    )}
                   </div>
+                  {item.signal_note && (
+                    <p className="mt-1 text-sm text-foreground/90">{item.signal_note}</p>
+                  )}
                   {item.abstract && (
                     <p className="mt-2 line-clamp-2 text-sm text-muted">{item.abstract}</p>
                   )}
@@ -381,11 +508,20 @@ export function FeedView({ queries, items, newCount }: Props) {
                   <button
                     onClick={() => handleIngest(item.id)}
                     disabled={actionId === item.id}
-                    className="rounded bg-accent/10 px-2 py-0.5 text-xs text-accent hover:bg-accent/20 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded bg-accent/10 px-2 py-0.5 text-xs text-accent hover:bg-accent/20 disabled:opacity-50"
                   >
-                    Ingest →
+                    {ingestingId === item.id ? (
+                      <>
+                        <Spinner /> Ingesting…
+                      </>
+                    ) : (
+                      'Ingest →'
+                    )}
                   </button>
                 </div>
+              )}
+              {ingestErrors[item.id] && (
+                <p className="mt-1 text-xs text-red-400">{ingestErrors[item.id]}</p>
               )}
             </div>
           ))
