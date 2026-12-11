@@ -244,13 +244,21 @@ export const FUNDING_STATUS_LABELS: Record<FundingStatus, string> = {
 // Sources feed
 // ---------------------------------------------------------------------------
 
-export const FEED_SOURCE_TYPES = ['openalex', 'web', 'commercial'] as const;
+export const FEED_SOURCE_TYPES = ['openalex', 'web', 'commercial', 'newsroom'] as const;
 export type FeedSourceType = (typeof FEED_SOURCE_TYPES)[number];
+
+/**
+ * Query types you can add by hand on the feed. A 'newsroom' query is created
+ * by following a company's newsroom on Competitive Intelligence.
+ */
+export const SEARCH_FEED_SOURCE_TYPES = ['openalex', 'web', 'commercial'] as const;
+export type SearchFeedSourceType = (typeof SEARCH_FEED_SOURCE_TYPES)[number];
 
 export const FEED_SOURCE_TYPE_LABELS: Record<FeedSourceType, string> = {
   openalex: 'Academic (OpenAlex)',
   web: 'News (open web)',
   commercial: 'Commercial (wires & trade press)',
+  newsroom: 'Company newsroom',
 };
 
 /** What a feed item is most likely worth reading for (`feed_signal` enum). */

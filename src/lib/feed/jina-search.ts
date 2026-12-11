@@ -49,7 +49,8 @@ type JinaSearchResponse = {
  * Only individual articles are kept: listing pages (homepages, category,
  * tag, archive and search pages) and pages with no findable publish date
  * are dropped, and counted in `skipped`. `requireDate: false` keeps undated
- * pages (company technology and product pages have no publish date).
+ * pages (company technology and product pages have no publish date);
+ * `keepListingPages: true` keeps listing pages too (finding a newsroom).
  *
  * Returns up to `limit` results. No native dedup ID — we use a SHA-256 of
  * the URL as the external ID.
@@ -61,7 +62,14 @@ export async function searchJina(
     sites = [],
     excludeSites = [],
     requireDate = true,
-  }: { limit?: number; sites?: string[]; excludeSites?: string[]; requireDate?: boolean } = {},
+    keepListingPages = false,
+  }: {
+    limit?: number;
+    sites?: string[];
+    excludeSites?: string[];
+    requireDate?: boolean;
+    keepListingPages?: boolean;
+  } = {},
 ): Promise<JinaSearchOutcome> {
   const apiKey = process.env.JINA_API_KEY;
   if (!apiKey) throw new Error('JINA_API_KEY is not set');
@@ -88,7 +96,7 @@ export async function searchJina(
   for (const item of body.data ?? []) {
     if (results.length >= limit) break;
     if (!item.title || !item.url || isOnSite(item.url, excludeSites)) continue;
-    if (isListingPage(item.url, item.title)) {
+    if (!keepListingPages && isListingPage(item.url, item.title)) {
       skipped.listing++;
       continue;
     }

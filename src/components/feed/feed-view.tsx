@@ -12,8 +12,10 @@ import {
   type FeedSignal,
   FEED_SOURCE_TYPES,
   FEED_SOURCE_TYPE_LABELS,
+  SEARCH_FEED_SOURCE_TYPES,
   type FeedItemStatus,
   type FeedSourceType,
+  type SearchFeedSourceType,
 } from '@/lib/constants';
 import type { FeedItem, FeedQuery } from '@/lib/types/database';
 import { Spinner } from '@/components/ui/spinner';
@@ -25,7 +27,7 @@ import { formatLastRun } from '@/lib/feed/last-run';
  * titles/abstracts, open-web News ranks general pages, and Commercial
  * already restricts to wires/trade press and adds deal words.
  */
-const QUERY_GUIDES: Record<FeedSourceType, { structure: string; example: string; tip: string }> = {
+const QUERY_GUIDES: Record<SearchFeedSourceType, { structure: string; example: string; tip: string }> = {
   openalex: {
     structure: '[compound or product] + [production route or organism]',
     example: 'rebaudioside M fermentation Saccharomyces cerevisiae',
@@ -67,8 +69,26 @@ function summarizeRefresh(ok: boolean, body: RefreshResponse): string {
   return body.errors?.length ? `${summary}. Errors: ${body.errors.join('; ')}` : summary;
 }
 
+/** A feed query with its company's name (newsroom queries only). */
+export type FeedQueryWithCompany = FeedQuery & { companies: { name: string } | null };
+
+/** "acme.com/news" for a newsroom URL. */
+function shortUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}`;
+  } catch {
+    return url;
+  }
+}
+
+/** What a query is called in the list: its text, or the company for a newsroom. */
+function queryLabel(q: FeedQueryWithCompany): string {
+  return q.source_type === 'newsroom' ? `${q.companies?.name ?? 'Company'} newsroom` : q.query_text;
+}
+
 type Props = {
-  queries: FeedQuery[];
+  queries: FeedQueryWithCompany[];
   items: FeedItem[];
   newCount: number;
 };
@@ -81,7 +101,8 @@ export function FeedView({ queries, items, newCount }: Props) {
   const [addingQuery, setAddingQuery] = useState(false);
   const [savingQuery, setSavingQuery] = useState(false);
   const [newQueryText, setNewQueryText] = useState('');
-  const [newQueryType, setNewQueryType] = useState<FeedSourceType>('commercial');
+  const [newQueryType, setNewQueryType] = useState<SearchFeedSourceType>('commercial');
+  const [typeFilter, setTypeFilter] = useState<FeedSourceType | 'all'>('all');
   const [actionId, setActionId] = useState<string | null>(null);
   const [ingestingId, setIngestingId] = useState<string | null>(null);
   const [ingestErrors, setIngestErrors] = useState<Record<string, string>>({});
@@ -90,8 +111,14 @@ export function FeedView({ queries, items, newCount }: Props) {
   const [refreshSummary, setRefreshSummary] = useState<string | null>(null);
   const [runningQueryId, setRunningQueryId] = useState<string | null>(null);
 
-  const statusItems =
-    activeTab === 'all' ? items : items.filter((i) => i.status === activeTab);
+  const queryById = new Map(queries.map((q) => [q.id, q]));
+  const itemType = (item: FeedItem): FeedSourceType | null =>
+    (item.feed_query_id ? queryById.get(item.feed_query_id)?.source_type : null) ?? null;
+  const typesPresent = FEED_SOURCE_TYPES.filter((t) => items.some((i) => itemType(i) === t));
+
+  const statusItems = (activeTab === 'all' ? items : items.filter((i) => i.status === activeTab)).filter(
+    (i) => typeFilter === 'all' || itemType(i) === typeFilter,
+  );
   const filteredItems =
     signalFilter === 'all' ? statusItems : statusItems.filter((i) => i.signal_type === signalFilter);
   const signalCounts = new Map<FeedSignal, number>();
@@ -276,8 +303,18 @@ export function FeedView({ queries, items, newCount }: Props) {
                     )}
                   </button>
                   <span className={q.enabled ? '' : 'text-muted line-through'}>
-                    {q.query_text}
+                    {queryLabel(q)}
                   </span>
+                  {q.source_type === 'newsroom' && (
+                    <a
+                      href={q.query_text}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-muted hover:text-accent hover:underline"
+                    >
+                      {shortUrl(q.query_text)} ↗
+                    </a>
+                  )}
                   <span className="rounded bg-surface-alt px-1.5 py-0.5 text-xs text-muted">
                     {FEED_SOURCE_TYPE_LABELS[q.source_type]}
                   </span>
@@ -287,7 +324,7 @@ export function FeedView({ queries, items, newCount }: Props) {
                     {q.last_run_at ? `Last run: ${formatLastRun(q.last_run_at)}` : formatLastRun(null)}
                   </span>
                   <button
-                    onClick={() => handleRunQuery(q.id, q.query_text)}
+                    onClick={() => handleRunQuery(q.id, queryLabel(q))}
                     disabled={runningQueryId !== null || refreshing}
                     className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-accent hover:bg-accent/10 disabled:opacity-50"
                     title="Run just this query"
@@ -331,10 +368,10 @@ export function FeedView({ queries, items, newCount }: Props) {
                 <select
                   name="sourceType"
                   value={newQueryType}
-                  onChange={(e) => setNewQueryType(e.target.value as FeedSourceType)}
+                  onChange={(e) => setNewQueryType(e.target.value as SearchFeedSourceType)}
                   className="rounded border border-border bg-background px-2 py-1.5 text-sm"
                 >
-                  {FEED_SOURCE_TYPES.map((t) => (
+                  {SEARCH_FEED_SOURCE_TYPES.map((t) => (
                     <option key={t} value={t}>
                       {FEED_SOURCE_TYPE_LABELS[t]}
                     </option>
@@ -372,6 +409,9 @@ export function FeedView({ queries, items, newCount }: Props) {
                   </button>
                 </p>
                 <p className="mt-1">{QUERY_GUIDES[newQueryType].tip}</p>
+                <p className="mt-1">
+                  To follow a company&apos;s newsroom, use Follow newsroom on its row in Competitive Intelligence.
+                </p>
               </div>
             </form>
           ) : (
@@ -404,6 +444,25 @@ export function FeedView({ queries, items, newCount }: Props) {
           </button>
         ))}
       </div>
+
+      {/* Source-type filter */}
+      {typesPresent.length > 1 && (
+        <div className="mt-3 flex items-center gap-2 text-xs text-muted">
+          <span>From</span>
+          <select
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as FeedSourceType | 'all')}
+            className="rounded border border-border bg-background px-2 py-1 text-xs"
+          >
+            <option value="all">All query types</option>
+            {typesPresent.map((t) => (
+              <option key={t} value={t}>
+                {FEED_SOURCE_TYPE_LABELS[t]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {/* Signal filter */}
       {signalCounts.size > 0 && (
@@ -462,9 +521,11 @@ export function FeedView({ queries, items, newCount }: Props) {
                       </span>
                     )}
                     <span className="rounded bg-surface-alt px-1.5 py-0.5">
-                      {item.external_id?.startsWith('https://openalex.org')
-                        ? 'Academic'
-                        : 'Web'}
+                      {itemType(item) === 'newsroom'
+                        ? `${queryById.get(item.feed_query_id!)?.companies?.name ?? 'Company'} newsroom`
+                        : item.external_id?.startsWith('https://openalex.org')
+                          ? 'Academic'
+                          : 'Web'}
                     </span>
                     {item.signal_type && (
                       <span

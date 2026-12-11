@@ -1,8 +1,11 @@
+import { createHash } from 'node:crypto';
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { Database, FeedQuery } from '@/lib/types/database';
 
 import { searchCommercial, searchNews, type JinaSearchOutcome } from './jina-search';
+import { readNewsroom, selectNewPosts, type NewsroomPost } from './newsroom';
 import { searchOpenAlex } from './openalex';
 import { classifyPendingFeedItems } from './signal';
 
@@ -10,6 +13,8 @@ import { classifyPendingFeedItems } from './signal';
  * Run feed queries: search each, dedup-insert results into feed_items
  * (web searches keep only dated, individual articles), stamp
  * last_run_at, then classify unclassified items by commercial signal.
+ * Newsroom queries read the company's newsroom instead and add only posts
+ * not seen before (`selectNewPosts`), remembering what they saw.
  * Used for "Refresh all" and for running a single query.
  */
 
@@ -25,6 +30,7 @@ export type Searchers = {
   openalex: (query: string) => Promise<JinaSearchOutcome>;
   commercial: (query: string) => Promise<JinaSearchOutcome>;
   web: (query: string) => Promise<JinaSearchOutcome>;
+  newsroom: (source: { pageUrl: string; feedUrl: string | null }) => Promise<NewsroomPost[]>;
   classify: (supabase: SupabaseClient<Database>) => Promise<number>;
 };
 
@@ -35,14 +41,28 @@ const defaultSearchers: Searchers = {
   }),
   commercial: searchCommercial,
   web: searchNews,
+  newsroom: (source) => readNewsroom(source),
   classify: classifyPendingFeedItems,
+};
+
+export type RunnableQuery = Pick<FeedQuery, 'id' | 'query_text' | 'source_type'> &
+  Partial<Pick<FeedQuery, 'feed_url' | 'seen_urls'>>;
+
+type NewItem = {
+  title: string;
+  authors: string | null;
+  abstract: string | null;
+  url: string;
+  externalId: string;
+  publishedDate: string | null;
 };
 
 export async function runFeedQueries(
   supabase: SupabaseClient<Database>,
   userId: string,
-  queries: Pick<FeedQuery, 'id' | 'query_text' | 'source_type'>[],
+  queries: RunnableQuery[],
   searchers: Searchers = defaultSearchers,
+  today: Date = new Date(),
 ): Promise<RunOutcome> {
   const outcome: RunOutcome = {
     added: 0,
@@ -54,14 +74,36 @@ export async function runFeedQueries(
 
   for (const query of queries) {
     try {
-      const search = searchers[query.source_type];
-      const { results, skipped } = await search(query.query_text);
-      outcome.skipped.listing += skipped.listing;
-      outcome.skipped.undated += skipped.undated;
+      let items: NewItem[];
+      const stamp: { last_run_at: string; seen_urls?: string[] } = { last_run_at: new Date().toISOString() };
+
+      if (query.source_type === 'newsroom') {
+        const posts = await searchers.newsroom({ pageUrl: query.query_text, feedUrl: query.feed_url ?? null });
+        if (posts.length === 0) {
+          // Nothing recognisable as a post: a page built by JavaScript, or
+          // not a newsroom. Say so rather than report "0 new".
+          throw new Error('no posts found on the newsroom page; check the URL, or paste its RSS feed instead');
+        }
+        const selected = selectNewPosts(posts, query.seen_urls ?? [], today);
+        stamp.seen_urls = selected.seenUrls;
+        items = selected.posts.map((p) => ({
+          title: p.title,
+          authors: null,
+          abstract: p.summary,
+          url: p.url,
+          externalId: createHash('sha256').update(p.url).digest('hex'),
+          publishedDate: p.publishedDate,
+        }));
+      } else {
+        const { results, skipped } = await searchers[query.source_type](query.query_text);
+        outcome.skipped.listing += skipped.listing;
+        outcome.skipped.undated += skipped.undated;
+        items = results;
+      }
 
       // One at a time, so a duplicate (unique url / external_id) is skipped
       // without losing the rest.
-      for (const item of results) {
+      for (const item of items) {
         const { error } = await supabase.from('feed_items').insert({
           user_id: userId,
           feed_query_id: query.id,
@@ -75,7 +117,7 @@ export async function runFeedQueries(
         if (!error) outcome.added++;
       }
 
-      await supabase.from('feed_queries').update({ last_run_at: new Date().toISOString() }).eq('id', query.id);
+      await supabase.from('feed_queries').update(stamp).eq('id', query.id);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       outcome.errors.push(`Query "${query.query_text}": ${msg}`);

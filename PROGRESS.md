@@ -1,6 +1,6 @@
 # Mendel progress
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 
 Updated by Claude at each milestone. Durable rules and the decisions log live in `CLAUDE.md`.
 
@@ -43,15 +43,27 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
 - **Schema-behind notice:** `/products` and product pages now show "your database is missing a migration — run `npm run db:push`" instead of crashing (or claiming "Product not found") when the live database lacks a migration. Triggered by migration 021 not being applied after a pull.
 - **Run a single feed query:** a new query runs on its own as soon as it's added; each query in Manage queries has a Run button; "Refresh all queries" still runs everything. Each query shows when it last ran ("Dec 10, 3:42 PM (2 h ago)" or "Never run"). The run loop lives in `src/lib/feed/run-queries.ts`; `POST /api/feed/refresh` takes an optional `{ queryId }`.
 - **Companies on the Competitive Intelligence page:** a directory of every company found by ingest or market research, with the products it supplies, buys or develops (linked to product pages). Search by company or product, filter by role. De-listed products are left out.
+- **Company newsrooms** (022): follow a company's press page from its row in the Companies directory.
+  - **Finding the page:** paste the URL (or its RSS feed), or click Find: it tries the usual paths on the company's website (`/news`, `/newsroom`, `/press`…), then runs one web search. You pick the right page and confirm.
+  - **How it's stored:** a followed newsroom is a feed query of type "Company newsroom", so it has Run, Refresh all and last run like any other query. It appears under Manage queries with the company's name.
+  - **How posts are read:** through its RSS / Atom feed when it has one; otherwise the page is read with Jina Reader and its article links are taken.
+  - **What gets added:** the first read adds posts from the last 180 days. After that, only posts not seen before are added. Items are signal-tagged and labelled "<Company> newsroom" in the feed. The feed can now be filtered by query type.
+  - Following fills in the company's website if it was empty.
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.
 
-1. **Company newsrooms as commercial sources:** follow a company's press or news page and bring its new posts into the Sources Feed. It belongs with the Companies directory on Competitive Intelligence. Design questions to settle first:
-   - where the newsroom URL lives (a `companies.newsroom_url` column, set by hand or found by research);
-   - how new posts are detected (read the listing page with Jina Reader, take article links not seen before);
-   - how it runs: on demand now, on a schedule once #4 exists.
+1. **Company newsrooms: live check (yours).** Follow 2–3 real newsrooms, at least one with an RSS feed and one without. Check that:
+   - items appear dated within the last 180 days;
+   - they get signal tags;
+   - nothing from navigation or category pages gets in.
+
+   Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #4 exists.
 2. **GRAS notice scraper, on Competitive Intelligence:** new FDA GRAS notices (notifier, substance, intended use, FDA response), linked to products (through aliases) and companies (the notifier). Check first how the FDA GRAS Notices inventory can be fetched: a downloadable file or the web listing.
+   Then a **patent scraper** (added 2026-12-11): new patent filings by tracked companies and on tracked products. Settle first:
+   - the source: Google Patents, USPTO or EPO;
+   - matching to companies (assignee) and products (aliases);
+   - where it lives (Competitive Intelligence).
 3. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
    - **link theses to products**, and "New thesis about this product";
    - **watch a product:** one click creates a Commercial feed query for its names;
@@ -86,4 +98,4 @@ Reviewed with you on 2026-12-10. Closed since then: the `/maintenance` live run 
 3. **Undated-page filter (ongoing, looks good so far):** if a refresh reports many "undated" skips and few new items, send the refresh line.
 4. **Listing-page filter (ongoing):** it judges by link patterns and page titles. Send any category page that still gets through. A WordPress category two levels deep (`/category/a/b/`) is let through on purpose, because GEN files real articles at `/topics/<area>/<slug>/`.
 5. **Hosting (open, no decision yet):** which Vercel plan? Several routes set `maxDuration` 300, and extraction on Groq's free tier runs well past that.
-6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions?
+6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions? Claude's cloud session couldn't run them either on 2026-12-11: the Docker images' download hosts aren't on the environment's network allowlist. So the 022 cases in `rls.test.sql` haven't been run yet.

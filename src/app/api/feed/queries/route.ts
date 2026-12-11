@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { FEED_SOURCE_TYPES, type FeedSourceType } from '@/lib/constants';
+import { SEARCH_FEED_SOURCE_TYPES, type SearchFeedSourceType } from '@/lib/constants';
 import { createClient } from '@/lib/supabase/server';
 
 /** GET /api/feed/queries — list the caller's feed queries. */
@@ -55,10 +55,10 @@ export async function POST(request: Request) {
 
   if (
     sourceType !== undefined &&
-    !FEED_SOURCE_TYPES.includes(sourceType as (typeof FEED_SOURCE_TYPES)[number])
+    !SEARCH_FEED_SOURCE_TYPES.includes(sourceType as SearchFeedSourceType)
   ) {
     return NextResponse.json(
-      { error: `sourceType must be one of: ${FEED_SOURCE_TYPES.join(', ')}` },
+      { error: `sourceType must be one of: ${SEARCH_FEED_SOURCE_TYPES.join(', ')} (newsrooms are followed from Competitive Intelligence)` },
       { status: 400 },
     );
   }
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     .insert({
       user_id: user.id,
       query_text: queryText.trim(),
-      source_type: (sourceType as FeedSourceType | undefined) ?? 'openalex',
+      source_type: (sourceType as SearchFeedSourceType | undefined) ?? 'openalex',
     })
     .select('*')
     .single();

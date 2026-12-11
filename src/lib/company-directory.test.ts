@@ -50,3 +50,17 @@ describe('filterDirectory', () => {
     expect(filterDirectory(dir, { query: 'cargill reb', role: 'all' }).map((c) => c.name)).toEqual(['Cargill']);
   });
 });
+
+describe('followed newsrooms', () => {
+  const newsroom = { queryId: 'q1', url: 'https://cargill.com/news', feedUrl: null, lastRunAt: null };
+  const dir = buildDirectory(companies, links, names, new Map([['c1', newsroom]]));
+
+  it('attaches each company its followed newsroom, or null', () => {
+    expect(dir.find((c) => c.id === 'c1')!.newsroom).toEqual(newsroom);
+    expect(dir.find((c) => c.id === 'c3')!.newsroom).toBeNull();
+  });
+
+  it('keeps only followed companies with followingOnly', () => {
+    expect(filterDirectory(dir, { query: '', role: 'all', followingOnly: true }).map((c) => c.name)).toEqual(['Cargill']);
+  });
+});

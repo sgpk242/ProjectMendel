@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { FEED_SOURCE_TYPES, type FeedSourceType } from '@/lib/constants';
+import { SEARCH_FEED_SOURCE_TYPES, type SearchFeedSourceType } from '@/lib/constants';
 import { createClient } from '@/lib/supabase/server';
 import type { TablesUpdate } from '@/lib/types/database';
 
@@ -39,13 +39,13 @@ export async function PATCH(
   }
 
   if (sourceType !== undefined) {
-    if (!FEED_SOURCE_TYPES.includes(sourceType as (typeof FEED_SOURCE_TYPES)[number])) {
+    if (!SEARCH_FEED_SOURCE_TYPES.includes(sourceType as SearchFeedSourceType)) {
       return NextResponse.json(
-        { error: `sourceType must be one of: ${FEED_SOURCE_TYPES.join(', ')}` },
+        { error: `sourceType must be one of: ${SEARCH_FEED_SOURCE_TYPES.join(', ')} (newsrooms are followed from Competitive Intelligence)` },
         { status: 400 },
       );
     }
-    updates.source_type = sourceType as FeedSourceType;
+    updates.source_type = sourceType as SearchFeedSourceType;
   }
 
   if (enabled !== undefined) {

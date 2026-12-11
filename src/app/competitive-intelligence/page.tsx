@@ -1,16 +1,16 @@
 import { CompanyDirectory } from '@/components/competitive/company-directory';
 import { PageShell } from '@/components/ui/page-shell';
 import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
-import { buildDirectory, type DirectoryCompany } from '@/lib/company-directory';
+import { buildDirectory, type DirectoryCompany, type DirectoryNewsroom } from '@/lib/company-directory';
 import { loadAll } from '@/lib/supabase/load-all';
 import { QueryError, isMissingSchemaError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-/** Companies with the products they supply, buy or develop. */
+/** Companies with the products they supply, buy or develop, and any followed newsroom. */
 async function loadDirectory(supabase: Supabase): Promise<DirectoryCompany[]> {
-  const [companies, links, products] = await Promise.all([
+  const [companies, links, products, newsroomQueries] = await Promise.all([
     loadAll((from, to) => supabase.from('companies').select('id, name, website').order('name').range(from, to)),
     loadAll((from, to) =>
       supabase
@@ -19,10 +19,26 @@ async function loadDirectory(supabase: Supabase): Promise<DirectoryCompany[]> {
         .range(from, to),
     ),
     loadAll((from, to) => supabase.from('product_ideas').select('id, name, interest_rating').range(from, to)),
+    loadAll((from, to) =>
+      supabase
+        .from('feed_queries')
+        // Only newsroom queries name a company (022's check constraint).
+        // Filtered on company_id rather than the enum value, so a database
+        // without 022 fails on the missing column and gets the notice.
+        .select('id, company_id, query_text, feed_url, last_run_at')
+        .not('company_id', 'is', null)
+        .range(from, to),
+    ),
   ]);
+  const newsrooms = new Map<string, DirectoryNewsroom>();
+  for (const q of newsroomQueries) {
+    if (q.company_id) {
+      newsrooms.set(q.company_id, { queryId: q.id, url: q.query_text, feedUrl: q.feed_url, lastRunAt: q.last_run_at });
+    }
+  }
   // De-listed products (rating 0) are left out of the directory.
   const names = new Map(products.filter((p) => p.interest_rating !== 0).map((p) => [p.id, p.name]));
-  return buildDirectory(companies, links, names);
+  return buildDirectory(companies, links, names, newsrooms);
 }
 
 /** Tools planned for this page; each becomes a working section when built. */
@@ -31,6 +47,11 @@ const PLANNED = [
     title: 'GRAS notice scraper',
     description:
       'Pulls new FDA GRAS notices (notifier, substance, intended use, FDA response) and links them to products and companies, so a competitor’s regulatory filings show up as they happen.',
+  },
+  {
+    title: 'Patent scraper',
+    description:
+      'Tracks new patent filings by the companies you follow and on your products, so R&D direction shows up before launches do.',
   },
   {
     title: 'Competitor sitemap monitor',
@@ -62,6 +83,7 @@ export default async function CompetitiveIntelligencePage() {
       <h2 className="mt-8 text-base font-semibold tracking-tight text-muted">Companies</h2>
       <p className="mt-1 text-sm text-muted">
         Suppliers, buyers and developers of your products, found in ingested sources and by market research.
+        Follow a company&apos;s newsroom to bring its new posts into the Sources Feed.
       </p>
       {schemaError ? <SchemaBehindNotice message={schemaError} /> : <CompanyDirectory companies={companies} />}
 

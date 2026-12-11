@@ -95,6 +95,11 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-10 | Market-size figures are verified against the page: each value's unit comes from how the page writes that number (the model's unit is only a tie-break), figures and growth rates the page doesn't contain are dropped, and same-page estimates ~1000x apart keep the smaller | A page's "USD 236 million" was read as $236B (allulose) and the two were collated into one range; the opening-words quote check couldn't catch a wrong unit |
 | 2026-12-10 | `/maintenance` steps are numbered and ordered: merge → tag markets → classify categories → re-extract → research | They're meant to run in order; research uses brands collected by re-extraction |
 | 2026-12-10 | Roadmap reprioritized: company newsrooms → GRAS scraper → product page follow-ups (quick wins first) → scheduled feed refresh → sitemap monitor → event extraction → trend view → chat | Commercial and competitor sources and day-to-day product work come before the events / trend / chat layers |
+| 2026-12-11 | A followed company newsroom is a feed query of type `newsroom` (`company_id`, `feed_url`, `seen_urls`; one per company), followed from the Companies directory (022) | Reuses Run, Refresh all, last run, signal tagging and the future scheduled refresh |
+| 2026-12-11 | Newsrooms are read through their RSS / Atom feed when one is found, else the listing page via Jina Reader (same-site or wire article links) | Feeds give exact titles and dates at no Jina cost; most newsrooms have no feed |
+| 2026-12-11 | A newsroom URL is pasted or found (usual paths on the company site, then one web search) and confirmed by hand; no Groq | Cheap, and a wrong newsroom floods the feed |
+| 2026-12-11 | A newsroom's first read adds only posts dated in the last 180 days; later reads add posts not in `seen_urls` (undated included); every post seen is remembered | Avoids a backlog of old posts; "new on the page" is the evidence an undated post is recent |
+| 2026-12-11 | Patent scraper added to the roadmap after the GRAS scraper | Patent filings signal what competitors are working on |
 
 ## Working with me
 

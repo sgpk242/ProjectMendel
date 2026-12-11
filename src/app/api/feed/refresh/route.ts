@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const base = supabase.from('feed_queries').select('id, query_text, source_type');
+  const base = supabase.from('feed_queries').select('id, query_text, source_type, feed_url, seen_urls');
   const { data: queries, error } = queryId ? await base.eq('id', queryId) : await base.eq('enabled', true);
 
   if (error) {

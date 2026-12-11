@@ -12,7 +12,7 @@ export default async function FeedPage() {
   const [{ data: queries }, { data: items }, { data: newItems }] = await Promise.all([
     supabase
       .from('feed_queries')
-      .select('*')
+      .select('*, companies(name)')
       .order('created_at', { ascending: false }),
     supabase
       .from('feed_items')

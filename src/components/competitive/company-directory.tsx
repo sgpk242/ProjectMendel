@@ -11,14 +11,22 @@ import {
 } from '@/lib/constants';
 import { filterDirectory, type DirectoryCompany } from '@/lib/company-directory';
 
+import { NewsroomControl } from './newsroom-control';
+
 /**
  * Every company found by ingest or market research, with the products it
- * supplies, buys or develops. Search by company or product; filter by role.
+ * supplies, buys or develops. Search by company or product; filter by role
+ * or followed newsrooms. Each company's newsroom can be followed from here.
  */
 export function CompanyDirectory({ companies }: { companies: DirectoryCompany[] }) {
   const [query, setQuery] = useState('');
   const [role, setRole] = useState<CompanyRole | 'all'>('all');
-  const visible = useMemo(() => filterDirectory(companies, { query, role }), [companies, query, role]);
+  const [followingOnly, setFollowingOnly] = useState(false);
+  const visible = useMemo(
+    () => filterDirectory(companies, { query, role, followingOnly }),
+    [companies, query, role, followingOnly],
+  );
+  const followed = companies.filter((c) => c.newsroom).length;
 
   if (companies.length === 0) {
     return (
@@ -50,6 +58,10 @@ export function CompanyDirectory({ companies }: { companies: DirectoryCompany[] 
             </option>
           ))}
         </select>
+        <label className="flex items-center gap-1.5 text-sm text-muted">
+          <input type="checkbox" checked={followingOnly} onChange={(e) => setFollowingOnly(e.target.checked)} />
+          Followed newsrooms ({followed})
+        </label>
         <span className="text-sm text-muted">
           {visible.length} of {companies.length}
         </span>
@@ -98,6 +110,7 @@ export function CompanyDirectory({ companies }: { companies: DirectoryCompany[] 
                   </div>
                 ))}
               </div>
+              <NewsroomControl companyId={c.id} newsroom={c.newsroom} />
             </li>
           ))}
         </ul>

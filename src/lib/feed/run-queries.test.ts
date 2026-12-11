@@ -8,6 +8,8 @@ import { runFeedQueries, type Searchers } from './run-queries';
 function fakeSupabase(existingUrls: string[] = []) {
   const urls = new Set(existingUrls);
   const stamped: string[] = [];
+  const updates: Record<string, Record<string, unknown>> = {};
+  const inserted: Record<string, unknown>[] = [];
   const client = {
     from(table: string) {
       if (table === 'feed_items') {
@@ -15,21 +17,23 @@ function fakeSupabase(existingUrls: string[] = []) {
           insert: async (row: { url: string }) => {
             if (urls.has(row.url)) return { error: { code: '23505', message: 'duplicate' } };
             urls.add(row.url);
+            inserted.push(row);
             return { error: null };
           },
         };
       }
       return {
-        update: () => ({
+        update: (values: Record<string, unknown>) => ({
           eq: async (_col: string, id: string) => {
             stamped.push(id);
+            updates[id] = values;
             return { error: null };
           },
         }),
       };
     },
   };
-  return { client: client as never, stamped };
+  return { client: client as never, stamped, updates, inserted };
 }
 
 const result = (url: string) => ({
@@ -44,7 +48,7 @@ const result = (url: string) => ({
 
 function searchers(over: Partial<Searchers> = {}): Searchers {
   const empty = async () => ({ results: [], skipped: { listing: 0, undated: 0 } });
-  return { openalex: empty, commercial: empty, web: empty, classify: async () => 0, ...over };
+  return { openalex: empty, commercial: empty, web: empty, newsroom: async () => [], classify: async () => 0, ...over };
 }
 
 describe('runFeedQueries', () => {
@@ -98,5 +102,64 @@ describe('runFeedQueries', () => {
     expect(outcome.added).toBe(1);
     expect(outcome.classified).toBe(4);
     expect(stamped).toEqual(['q2']);
+  });
+
+  describe('newsroom queries', () => {
+    const today = new Date('2026-12-11T12:00:00Z');
+    const post = (slug: string, publishedDate: string | null) => ({
+      url: `https://acme.com/news/${slug}`,
+      title: slug,
+      publishedDate,
+      summary: `about ${slug}`,
+    });
+
+    it('first read: adds posts from the last 180 days and remembers every post seen', async () => {
+      const { client, updates, inserted } = fakeSupabase();
+      const newsroom = vi.fn(async () => [post('recent', '2026-12-01'), post('old', '2025-01-01'), post('undated', null)]);
+      const outcome = await runFeedQueries(
+        client,
+        'u1',
+        [{ id: 'n1', query_text: 'https://acme.com/news', source_type: 'newsroom', feed_url: 'https://acme.com/news/rss', seen_urls: [] }],
+        searchers({ newsroom }),
+        today,
+      );
+      expect(newsroom).toHaveBeenCalledWith({ pageUrl: 'https://acme.com/news', feedUrl: 'https://acme.com/news/rss' });
+      expect(outcome.added).toBe(1);
+      expect(inserted).toMatchObject([
+        { feed_query_id: 'n1', url: 'https://acme.com/news/recent', abstract: 'about recent', published_date: '2026-12-01' },
+      ]);
+      expect(updates.n1.seen_urls).toEqual([
+        'https://acme.com/news/recent',
+        'https://acme.com/news/old',
+        'https://acme.com/news/undated',
+      ]);
+      expect(updates.n1.last_run_at).toEqual(expect.any(String));
+    });
+
+    it('later reads: adds only posts not seen before', async () => {
+      const { client, inserted } = fakeSupabase();
+      const outcome = await runFeedQueries(
+        client,
+        'u1',
+        [{ id: 'n1', query_text: 'https://acme.com/news', source_type: 'newsroom', feed_url: null, seen_urls: ['https://acme.com/news/recent'] }],
+        searchers({ newsroom: async () => [post('recent', '2026-12-01'), post('brand-new', null)] }),
+        today,
+      );
+      expect(outcome.added).toBe(1);
+      expect(inserted).toMatchObject([{ url: 'https://acme.com/news/brand-new', published_date: null }]);
+    });
+
+    it('reports a newsroom page with no posts as an error and leaves it unstamped', async () => {
+      const { client, stamped } = fakeSupabase();
+      const outcome = await runFeedQueries(
+        client,
+        'u1',
+        [{ id: 'n1', query_text: 'https://acme.com/news', source_type: 'newsroom' }],
+        searchers(),
+        today,
+      );
+      expect(outcome.errors[0]).toMatch(/^Query "https:\/\/acme.com\/news": no posts found/);
+      expect(stamped).toEqual([]);
+    });
   });
 });

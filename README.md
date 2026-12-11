@@ -125,6 +125,9 @@ Each query type shows a suggested structure and example as you add it.
   happened. Filter the feed by signal.
 - **Ingest** an item with one click (with a progress spinner). Its signal tag
   and note follow it onto the source.
+- **Company newsrooms** followed on Competitive Intelligence show up here as
+  "<Company> newsroom" queries, and their posts are labelled with the
+  company. Filter items by query type.
 
 ### Products (`/products`)
 
@@ -203,8 +206,19 @@ The home for competitor tracking.
   research, with the products it supplies, buys or develops (each linked to
   its product page). Search by company or product name, and filter by role.
   De-listed products are left out.
-- **Planned:** a GRAS notice scraper, and a competitor sitemap monitor that
-  flags new, removed or changed pages as possible signs of internal work.
+- **Follow a newsroom:** on any company, "+ Follow newsroom" takes the
+  company's press page. Paste its URL (or its RSS feed), or click **Find**:
+  it tries the usual paths on the company's website, then one web search,
+  and you pick the right page.
+  - New posts go to the Sources Feed, signal-tagged.
+  - The first read adds posts from the last 180 days; after that, only new
+    posts.
+  - Each followed newsroom shows whether it's read through RSS or the page,
+    when it last ran, **▶ Run** and **Unfollow**.
+  - Tick "Followed newsrooms" to list only those companies.
+- **Planned:** a GRAS notice scraper, a patent scraper, and a competitor
+  sitemap monitor that flags new, removed or changed pages as possible signs
+  of internal work.
 
 ### Maintenance (`/maintenance`)
 
@@ -291,6 +305,15 @@ For each query it:
 
 Then `signal.ts` tags unclassified items with Groq, using each item's title
 and snippet.
+
+**Newsroom queries** (`newsroom.ts`) read the company's RSS / Atom feed when
+one was found at follow time (`feed_queries.feed_url`); otherwise they read
+the page with Jina Reader. From the page they take article links on the
+company's site or a press-release wire, leaving out navigation, listing pages
+and files. Each post's date comes from its URL or the text beside the link.
+`selectNewPosts` keeps posts not in `feed_queries.seen_urls`; the first read
+keeps only those dated in the last 180 days. A run that finds no posts at all
+is reported as an error.
 
 ### Product research
 
@@ -407,24 +430,22 @@ Done:
 - product identity (aliases, molecule categories, production routes) and
   market intel;
 - the Products page;
+- the Companies directory and followed company newsrooms;
 - mobile capture.
 
 Next (see [`PROGRESS.md`](PROGRESS.md) for detail and open questions):
 
-1. Structured event extraction: dated launches, partnerships, funding,
+1. A GRAS notice scraper on the Competitive Intelligence page, then a patent
+   scraper.
+2. Product page follow-ups:
+   - quick wins first: theses linked to products, "watch a product", editing
+     market estimates and production routes;
+   - then company detail pages (under Competitive Intelligence), an expert
+     brief, research freshness and a smarter radar.
+3. Scheduled feed refresh (newsrooms included).
+4. A competitor sitemap monitor.
+5. Structured event extraction: dated launches, partnerships, funding,
    offtake, capacity and approvals, linked to companies and products.
-2. A trend view built on those events.
-3. Scheduled feed refresh.
-4. Company newsrooms as commercial sources.
-5. Chat with citations (hybrid keyword and vector retrieval); currently a
+6. A trend view built on those events.
+7. Chat with citations (hybrid keyword and vector retrieval); currently a
    stub.
-6. A GRAS notice scraper on the Competitive Intelligence page.
-7. A competitor sitemap monitor.
-8. Product page follow-ups:
-   - company detail pages (under Competitive Intelligence);
-   - theses linked to products;
-   - "watch a product";
-   - editing market estimates and production routes;
-   - an expert brief;
-   - research freshness;
-   - a smarter radar.

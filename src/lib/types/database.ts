@@ -741,6 +741,9 @@ export type Database = {
           enabled: boolean;
           last_run_at: string | null;
           created_at: string;
+          company_id: string | null;
+          feed_url: string | null;
+          seen_urls: string[];
         };
         Insert: {
           id?: string;
@@ -750,6 +753,9 @@ export type Database = {
           enabled?: boolean;
           last_run_at?: string | null;
           created_at?: string;
+          company_id?: string | null;
+          feed_url?: string | null;
+          seen_urls?: string[];
         };
         Update: {
           id?: string;
@@ -759,8 +765,19 @@ export type Database = {
           enabled?: boolean;
           last_run_at?: string | null;
           created_at?: string;
+          company_id?: string | null;
+          feed_url?: string | null;
+          seen_urls?: string[];
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'feed_queries_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+        ];
       };
 
       feed_items: {
@@ -923,7 +940,7 @@ export type Database = {
         | 'complete'
         | 'failed';
       similarity_type: 'duplicate' | 'related' | 'contradicts';
-      feed_source_type: 'openalex' | 'web' | 'commercial';
+      feed_source_type: 'openalex' | 'web' | 'commercial' | 'newsroom';
       feed_item_status: 'new' | 'reviewed' | 'dismissed' | 'ingested';
       feed_signal:
         | 'funding'

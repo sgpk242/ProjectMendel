@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(31);
+select plan(36);
 
 -- ------------------------------------------------------------- fixtures ---
 -- Inserted as the table owner, so RLS doesn't apply here.
@@ -126,6 +126,35 @@ select throws_ok(
 select throws_ok(
   $$ insert into theses (user_id, claim) values ('11111111-1111-1111-1111-111111111111', '   ') $$,
   '23514', null, 'a thesis needs a non-blank claim'
+);
+select lives_ok(
+  $$ insert into feed_queries (user_id, query_text, source_type, company_id)
+     values ('11111111-1111-1111-1111-111111111111', 'https://cargill.com/news', 'newsroom',
+             'd0000000-0000-0000-0000-000000000001') $$,
+  'owner can follow their company''s newsroom (022)'
+);
+select throws_ok(
+  $$ insert into feed_queries (user_id, query_text, source_type, company_id)
+     values ('11111111-1111-1111-1111-111111111111', 'https://cargill.com/press', 'newsroom',
+             'd0000000-0000-0000-0000-000000000001') $$,
+  '23505', null, 'one followed newsroom per company'
+);
+select throws_ok(
+  $$ insert into feed_queries (user_id, query_text, source_type, company_id)
+     values ('11111111-1111-1111-1111-111111111111', 'https://other.test/news', 'newsroom',
+             'd0000000-0000-0000-0000-0000000000ff') $$,
+  '42501', null, 'cannot follow another user''s company''s newsroom'
+);
+select throws_ok(
+  $$ insert into feed_queries (user_id, query_text, source_type)
+     values ('11111111-1111-1111-1111-111111111111', 'https://x.test/news', 'newsroom') $$,
+  '23514', null, 'a newsroom query must name its company'
+);
+select throws_ok(
+  $$ insert into feed_queries (user_id, query_text, source_type, company_id)
+     values ('11111111-1111-1111-1111-111111111111', 'reb m', 'commercial',
+             'd0000000-0000-0000-0000-000000000001') $$,
+  '23514', null, 'a search query names no company'
 );
 
 -- ------------------------------------------------- as the other user ---
