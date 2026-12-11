@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { FollowCompanyButton } from '@/components/competitive/follow-company-button';
 import { NewsroomControl } from '@/components/competitive/newsroom-control';
 import { EvidenceLink } from '@/components/product/evidence-link';
 import { PageShell } from '@/components/ui/page-shell';
@@ -38,9 +39,18 @@ export default async function CompanyPage({ params }: PageProps<'/competitive-in
   // RLS hides other users' companies, so a missing row is "not found".
   const { data: company, error } = await supabase
     .from('companies')
-    .select('id, name, website')
+    .select('id, name, website, followed_at')
     .eq('id', id)
     .maybeSingle();
+
+  if (isMissingSchemaError(error)) {
+    return (
+      <PageShell email={user?.email}>
+        <h1 className="text-2xl font-semibold tracking-tight">Company</h1>
+        <SchemaBehindNotice message={error!.message} />
+      </PageShell>
+    );
+  }
 
   if (!company) {
     return (
@@ -119,6 +129,7 @@ export default async function CompanyPage({ params }: PageProps<'/competitive-in
       </Link>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-3">
         <h1 className="text-2xl font-semibold tracking-tight">{company.name}</h1>
+        <FollowCompanyButton companyId={company.id} followed={Boolean(company.followed_at)} />
         {company.website ? (
           <a
             href={company.website}

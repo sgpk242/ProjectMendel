@@ -104,66 +104,153 @@ export async function discoverFeedUrl(pageUrl: string, fetchText: FetchText = fe
 /** Link texts that say nothing about the post ("Read more"). */
 const GENERIC_LINK_TEXT = /^(read( the)?( full)?( press release| story| article)?|read more|learn more|more|continue reading|view( more| details| release)?|details|see more|full story|open|download|→|»|>|\.\.\.)$/i;
 
+/** How the links on a listing page were judged, for explaining an empty read. */
+export type ListingStats = { links: number; otherSite: number; notPosts: number };
+
 /**
  * Article links on a newsroom listing page, from Jina Reader's markdown.
  * Kept: links on the newsroom's own site (or a press-release wire) that
  * aren't the listing itself, a listing or category page, a file, or a
- * site navigation link. A post's title is its link text, or the heading just
- * above a "Read more" link; its date is the URL's, else the nearest date
- * written beside the link.
+ * site navigation link.
+ *
+ * Links are matched across the whole text, since Jina often writes a card
+ * (heading, date, summary) as one link spanning several lines. A post's
+ * title is the card's heading or first substantial line, or the heading
+ * just above a "Read more" link. Its date is the URL's, else one written in
+ * the card, else the nearest one beside the link. Written dates may be
+ * "08 October 2026", "Oct 8, 2026", "2026-10-08" or numeric "12/10/2026"
+ * (read month-first unless the page shows day-first dates, or the
+ * month-first reading would be in the future).
  */
-export function extractListingPosts(markdown: string, pageUrl: string): NewsroomPost[] {
+export function analyzeListing(
+  markdown: string,
+  pageUrl: string,
+  today: Date = new Date(),
+): { posts: NewsroomPost[]; stats: ListingStats } {
   const page = new URL(pageUrl);
   const pageCanonical = safeCanonical(pageUrl);
   const lines = markdown.split('\n');
+  const lineAt = lineIndexer(markdown);
+  const order = numericDateOrder(markdown);
+  const dateOf = (text: string) => parseDateText(text) ?? parseNumericDate(text, order, today);
   const byUrl = new Map<string, NewsroomPost>();
+  const stats: ListingStats = { links: 0, otherSite: 0, notPosts: 0 };
 
-  lines.forEach((line, index) => {
-    for (const { text, href } of markdownLinks(line)) {
-      const url = resolve(href, pageUrl);
-      if (!url) continue;
-      const canonical = safeCanonical(url);
-      if (!canonical || canonical === pageCanonical) continue;
-      if (!isPostLink(new URL(url), page)) continue;
-
-      let title = cleanLinkText(text);
-      if (!title || GENERIC_LINK_TEXT.test(title) || title.length < 12) {
-        title = headingAbove(lines, index) ?? title;
-      }
-      if (!title || GENERIC_LINK_TEXT.test(title)) continue;
-
-      const post: NewsroomPost = {
-        url,
-        title: stripDate(title),
-        publishedDate: findPublishedDate({ url }) ?? dateNear(lines, index),
-        summary: null,
-      };
-      const existing = byUrl.get(canonical);
-      // The same post is often linked twice (title and "Read more"): keep the
-      // longer title and any date either one has.
-      if (!existing) byUrl.set(canonical, post);
-      else {
-        if (post.title.length > existing.title.length) existing.title = post.title;
-        existing.publishedDate ??= post.publishedDate;
-      }
+  for (const { text, href, start, end } of markdownLinks(markdown)) {
+    stats.links++;
+    const url = resolve(href, pageUrl);
+    const canonical = url ? safeCanonical(url) : null;
+    if (!url || !canonical || canonical === pageCanonical) {
+      stats.notPosts++;
+      continue;
     }
-  });
+    const parsed = new URL(url);
+    if (!onNewsroomSite(parsed, page)) {
+      stats.otherSite++;
+      continue;
+    }
+    if (!isPostLink(parsed, page)) {
+      stats.notPosts++;
+      continue;
+    }
 
-  return [...byUrl.values()];
+    const first = lineAt(start);
+    const last = lineAt(end);
+    let title = cardTitle(text);
+    if (!title || title.length < 12) title = headingAbove(lines, first) ?? title;
+    if (!title || GENERIC_LINK_TEXT.test(title)) {
+      stats.notPosts++;
+      continue;
+    }
+
+    const post: NewsroomPost = {
+      url,
+      title: stripDate(title).slice(0, 300),
+      publishedDate: pickDate(
+        url,
+        () => dateOf(withoutUrls(text)) ?? dateNear(lines, first, last, dateOf),
+      ),
+      summary: null,
+    };
+    const existing = byUrl.get(canonical);
+    // The same post is often linked twice (title and "Read more"): keep the
+    // longer title and any date either one has.
+    if (!existing) byUrl.set(canonical, post);
+    else {
+      if (post.title.length > existing.title.length) existing.title = post.title;
+      existing.publishedDate ??= post.publishedDate;
+    }
+  }
+
+  return { posts: [...byUrl.values()], stats };
 }
 
-/** Read a newsroom listing page with Jina Reader and take its article links. */
-export async function readListing(pageUrl: string): Promise<NewsroomPost[]> {
+export function extractListingPosts(markdown: string, pageUrl: string, today: Date = new Date()): NewsroomPost[] {
+  return analyzeListing(markdown, pageUrl, today).posts;
+}
+
+/**
+ * A post's date: a full date in its URL; else the date written in or beside
+ * the link, which beats a URL that only gives year and month (/2026/12/) as
+ * long as it falls in that month; else the URL's month.
+ */
+function pickDate(url: string, written: () => string | null): string | null {
+  const fromUrl = findPublishedDate({ url });
+  const monthOnly = fromUrl !== null && !/\/(?:19|20)\d{2}[/-]\d{1,2}[/-]\d{1,2}(?=[/-]|$)|\/(?:19|20)\d{12}(?=\/|$)/.test(new URL(url).pathname);
+  if (fromUrl && !monthOnly) return fromUrl;
+  const text = written();
+  if (!fromUrl) return text;
+  return text && text.slice(0, 7) === fromUrl.slice(0, 7) ? text : fromUrl;
+}
+
+/** Why a page read found no posts, in a few words. */
+export function describeEmptyListing(stats: ListingStats): string {
+  if (stats.links === 0) {
+    return 'the page came back with no links. It may be built by JavaScript or block automated readers; try its RSS feed if it has one';
+  }
+  return `the page had ${stats.links} links: ${stats.otherSite} to other sites, ${stats.notPosts} navigation, listing pages or files`;
+}
+
+export type NewsroomRead = {
+  posts: NewsroomPost[];
+  /** Why nothing was found, when nothing was. */
+  note: string | null;
+};
+
+/**
+ * Read a newsroom listing page with Jina Reader and take its article links.
+ * Jina's links summary is appended to the page text, so links its markdown
+ * dropped are still seen (without dates beside them).
+ */
+export async function readListing(pageUrl: string): Promise<NewsroomRead> {
   const apiKey = process.env.JINA_API_KEY;
   if (!apiKey) throw new Error('JINA_API_KEY is not set');
   const res = await fetch(`https://r.jina.ai/${pageUrl}`, {
-    headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
+    headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json', 'X-With-Links-Summary': 'true' },
   });
   if (!res.ok) throw new Error(`Jina Reader request failed: ${res.status} ${res.statusText}`);
-  const body = (await res.json()) as { code?: number; data?: { content?: string } };
+  const body = (await res.json()) as { code?: number; data?: { content?: string; links?: unknown } };
   const content = body.data?.content ?? '';
   if (!content.trim()) throw new Error('Jina Reader returned no content for the newsroom page');
-  return extractListingPosts(content, pageUrl);
+  const markdown = `${content}\n\n${linksSummaryMarkdown(body.data?.links)}`;
+  const { posts, stats } = analyzeListing(markdown, pageUrl);
+  return { posts, note: posts.length === 0 ? describeEmptyListing(stats) : null };
+}
+
+/** Jina's links summary ({text: url} or [[text, url]] or [{text, url}]) as markdown links. */
+export function linksSummaryMarkdown(links: unknown): string {
+  const pairs: [string, string][] = [];
+  if (Array.isArray(links)) {
+    for (const l of links) {
+      if (Array.isArray(l) && typeof l[0] === 'string' && typeof l[1] === 'string') pairs.push([l[0], l[1]]);
+      else if (l && typeof l === 'object' && typeof (l as { url?: unknown }).url === 'string') {
+        pairs.push([String((l as { text?: unknown }).text ?? ''), (l as { url: string }).url]);
+      }
+    }
+  } else if (links && typeof links === 'object') {
+    for (const [text, url] of Object.entries(links)) if (typeof url === 'string') pairs.push([text, url]);
+  }
+  return pairs.map(([text, url]) => `[${text.replace(/[[\]\n]/g, ' ')}](${url})`).join('\n');
 }
 
 /**
@@ -172,14 +259,14 @@ export async function readListing(pageUrl: string): Promise<NewsroomPost[]> {
  */
 export async function readNewsroom(
   { pageUrl, feedUrl }: { pageUrl: string; feedUrl: string | null },
-  deps: { fetchText?: FetchText; readPage?: (url: string) => Promise<NewsroomPost[]> } = {},
-): Promise<NewsroomPost[]> {
+  deps: { fetchText?: FetchText; readPage?: (url: string) => Promise<NewsroomRead> } = {},
+): Promise<NewsroomRead> {
   const fetchText = deps.fetchText ?? fetchDirect;
   const readPage = deps.readPage ?? readListing;
   if (feedUrl) {
     const xml = await fetchText(feedUrl).catch(() => null);
     const posts = xml ? parseFeed(xml) : null;
-    if (posts && posts.length > 0) return posts;
+    if (posts && posts.length > 0) return { posts, note: null };
   }
   return readPage(pageUrl);
 }
@@ -320,17 +407,98 @@ async function searchForListings(query: string): Promise<{ url: string; title: s
   return results.map((r) => ({ url: r.url, title: r.title }));
 }
 
-/** `[text](href)` links in a markdown line, including linked images' targets. */
-function markdownLinks(line: string): { text: string; href: string }[] {
-  const links: { text: string; href: string }[] = [];
-  // Text may hold one level of nested brackets, e.g. [![logo](img) Title](href).
+/**
+ * `[text](href)` links in markdown, with their offsets. Text may span lines
+ * (a whole card) and hold one level of nested brackets, e.g.
+ * [![logo](img) Title](href). Images themselves are skipped.
+ */
+function markdownLinks(markdown: string): { text: string; href: string; start: number; end: number }[] {
+  const links: { text: string; href: string; start: number; end: number }[] = [];
   const re = /(!?)\[((?:[^[\]]|\[[^\]]*\])*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
   let m: RegExpExecArray | null;
-  while ((m = re.exec(line))) {
+  while ((m = re.exec(markdown))) {
     if (m[1] === '!') continue; // an image, not a link
-    links.push({ text: m[2], href: m[3] });
+    if (m[2].length > 2000) continue; // a stray bracket swallowing the page
+    links.push({ text: m[2], href: m[3], start: m.index, end: m.index + m[0].length - 1 });
   }
   return links;
+}
+
+/** Line number of a character offset. */
+function lineIndexer(text: string): (offset: number) => number {
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
+  return (offset) => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  };
+}
+
+/** A card link's title: its heading line, else its first substantial line. */
+function cardTitle(text: string): string | null {
+  const raw = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const usable = (line: string) => {
+    const t = cleanLinkText(line);
+    return t && !GENERIC_LINK_TEXT.test(t) && !isDateOnly(t) ? t : null;
+  };
+  for (const line of raw) {
+    if (/^#{1,6}\s|^\*\*/.test(line)) {
+      const t = usable(line);
+      if (t) return t;
+    }
+  }
+  const lines = raw.map(usable).filter((t): t is string => Boolean(t));
+  return lines.find((t) => t.length >= 12) ?? lines[0] ?? null;
+}
+
+function withoutUrls(text: string): string {
+  return text.replace(/\]\([^)]*\)/g, ']');
+}
+
+const NUMERIC_DATE = /\b(\d{1,2})[/.](\d{1,2})[/.]((?:19|20)\d{2})\b/g;
+
+/**
+ * Whether a page writes numeric dates day-first ("08/10/2026" for 8 Oct) or
+ * month-first: day-first only when some date's first number is over 12
+ * and none's second is.
+ */
+export function numericDateOrder(text: string): 'dmy' | 'mdy' {
+  let dayFirst = false;
+  let monthFirst = false;
+  for (const m of text.matchAll(NUMERIC_DATE)) {
+    if (+m[1] > 12) dayFirst = true;
+    if (+m[2] > 12) monthFirst = true;
+  }
+  return dayFirst && !monthFirst ? 'dmy' : 'mdy';
+}
+
+/**
+ * The first numeric date in `text` as YYYY-MM-DD, read in `order`; if that
+ * reading is invalid or more than a day in the future, the other order.
+ */
+export function parseNumericDate(text: string, order: 'dmy' | 'mdy', today: Date = new Date()): string | null {
+  const m = new RegExp(NUMERIC_DATE.source).exec(text);
+  if (!m) return null;
+  const [a, b, year] = [+m[1], +m[2], +m[3]];
+  const latest = new Date(today.getTime() + 86_400_000).toISOString().slice(0, 10);
+  const readings = order === 'mdy' ? [[a, b], [b, a]] : [[b, a], [a, b]];
+  for (const [month, day] of readings) {
+    const iso = isoDate(year, month, day);
+    if (iso && iso <= latest) return iso;
+  }
+  return null;
+}
+
+function isoDate(year: number, month: number, day: number): string | null {
+  if (month < 1 || month > 12 || day < 1) return null;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  return d.getUTCMonth() === month - 1 ? d.toISOString().slice(0, 10) : null;
 }
 
 /** Path segments of site navigation, never a post. */
@@ -340,10 +508,14 @@ const NAV_SEGMENTS = new Set([
   'investors', 'team', 'leadership', 'products', 'solutions', 'technology', 'sustainability', 'faq',
 ]);
 
+/** On the newsroom's own site (subdomains included) or a press-release wire. */
+function onNewsroomSite(url: URL, page: URL): boolean {
+  const host = url.hostname.toLowerCase();
+  return sameSite(host, page.hostname.toLowerCase()) || onSite(host, WIRE_SITES);
+}
+
 function isPostLink(url: URL, page: URL): boolean {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
-  const host = url.hostname.toLowerCase();
-  if (!sameSite(host, page.hostname.toLowerCase()) && !onSite(host, WIRE_SITES)) return false;
   if (/\.(pdf|jpe?g|png|gif|svg|webp|zip|docx?|xlsx?|pptx?|mp4|mp3)$/i.test(url.pathname)) return false;
   if (isListingPage(url.toString())) return false;
 
@@ -379,26 +551,32 @@ function onSite(host: string, sites: string[]): boolean {
 function headingAbove(lines: string[], index: number): string | null {
   for (let i = index - 1; i >= Math.max(0, index - 3); i--) {
     const text = cleanLinkText(lines[i]);
-    if (text && text.length >= 12 && !parseDateOnly(text)) return text;
+    if (text && text.length >= 12 && !isDateOnly(text) && !GENERIC_LINK_TEXT.test(text)) return text;
   }
   return null;
 }
 
-/** The nearest date: on the link's line, then up to three lines above, then two below. */
-function dateNear(lines: string[], index: number): string | null {
-  const order = [index, index - 1, index - 2, index - 3, index + 1, index + 2];
+/**
+ * The nearest date beside a link spanning lines `first`..`last`: on those
+ * lines, then up to three lines above, then two below.
+ */
+function dateNear(lines: string[], first: number, last: number, dateOf: (text: string) => string | null): string | null {
+  const order: number[] = [];
+  for (let i = first; i <= last; i++) order.push(i);
+  order.push(first - 1, first - 2, first - 3, last + 1, last + 2);
   for (const i of order) {
     if (i < 0 || i >= lines.length) continue;
     // Look only at text, not inside URLs (which carry other posts' dates).
-    const date = parseDateText(lines[i].replace(/\]\([^)]*\)/g, ']'));
+    const date = dateOf(withoutUrls(lines[i]));
     if (date) return date;
   }
   return null;
 }
 
-function parseDateOnly(text: string): boolean {
-  const date = parseDateText(text);
-  return Boolean(date) && text.replace(/[\d\s,./-]|\b[a-z]{3,9}\.?\b/gi, '').length === 0;
+/** A line that is just a date ("08 October 2026", "12/10/2026"). */
+function isDateOnly(text: string): boolean {
+  const hasDate = Boolean(parseDateText(text)) || new RegExp(NUMERIC_DATE.source).test(text);
+  return hasDate && text.replace(/[\d\s,./-]|\b[a-z]{3,9}\.?\b/gi, '').length === 0;
 }
 
 function cleanLinkText(text: string): string {

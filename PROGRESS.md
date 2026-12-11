@@ -55,11 +55,21 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Links in:** company names link here from the Companies directory and from Suppliers and buyers on product pages.
   - **Not yet:** company notes.
 - "+ Follow newsroom" is now a visible button. It was faint muted text.
+- **Follow companies** (023):
+  - ☆ Follow / ★ Following on each company in the directory and on its page. This is separate from following its newsroom.
+  - The Companies section has a **Following / All companies** toggle. It opens on Following once you follow anyone.
+  - The "Followed newsrooms" checkbox is gone; the newsroom status is still shown on each row.
+- **Newsroom page reading, fixes after Tate & Lyle and ADM read as empty:**
+  - **Card links:** links whose text spans several lines (a whole card: heading, date, summary) are now matched. Before, only single-line links were read, so card layouts found nothing.
+  - **Dates:** numeric dates like `12/10/2026` are read month-first, unless the page shows day-first dates or that reading would be in the future. A date written beside a post now beats a URL that only gives year and month.
+  - **More links:** Jina's links summary is added, so links missing from its page text are still seen.
+  - **Why nothing was found:** "No posts found" now says how many links the page had and why they were left out. If it had none, the page may be built by JavaScript or block automated readers.
+  - These fixes are untested against the real pages: this environment can't reach tateandlyle.com, adm.com or Jina Reader.
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.
 
-1. **Company newsrooms: live check (yours).** Follow 2–3 real newsrooms, at least one with an RSS feed and one without. Check that:
+1. **Company newsrooms: live check (yours).** Click ▶ Run on Tate & Lyle and ADM again. They found nothing before, so this counts as their first read: posts from the last 180 days. If either still says "No posts found", send the "Why" line. Also follow 2–3 more newsrooms, at least one with an RSS feed and one without. Check that:
    - items appear dated within the last 180 days;
    - they get signal tags;
    - nothing from navigation or category pages gets in.

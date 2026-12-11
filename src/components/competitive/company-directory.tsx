@@ -9,24 +9,24 @@ import {
   COMPANY_ROLE_LABELS,
   type CompanyRole,
 } from '@/lib/constants';
-import { filterDirectory, type DirectoryCompany } from '@/lib/company-directory';
+import { filterDirectory, type DirectoryCompany, type DirectoryScope } from '@/lib/company-directory';
 
+import { FollowCompanyButton } from './follow-company-button';
 import { NewsroomControl } from './newsroom-control';
 
 /**
  * Every company found by ingest or market research, with the products it
- * supplies, buys or develops. Search by company or product; filter by role
- * or followed newsrooms. Each company's newsroom can be followed from here.
+ * supplies, buys or develops. A toggle switches between the companies the
+ * user follows and all companies found. Search by company or product; filter
+ * by role. Companies and their newsrooms are followed from here.
  */
 export function CompanyDirectory({ companies }: { companies: DirectoryCompany[] }) {
   const [query, setQuery] = useState('');
   const [role, setRole] = useState<CompanyRole | 'all'>('all');
-  const [followingOnly, setFollowingOnly] = useState(false);
-  const visible = useMemo(
-    () => filterDirectory(companies, { query, role, followingOnly }),
-    [companies, query, role, followingOnly],
-  );
-  const followed = companies.filter((c) => c.newsroom).length;
+  const followedCount = companies.filter((c) => c.followed).length;
+  // Open on Following once anything is followed; otherwise on All.
+  const [scope, setScope] = useState<DirectoryScope>(followedCount > 0 ? 'following' : 'all');
+  const visible = useMemo(() => filterDirectory(companies, { query, role, scope }), [companies, query, role, scope]);
 
   if (companies.length === 0) {
     return (
@@ -36,8 +36,28 @@ export function CompanyDirectory({ companies }: { companies: DirectoryCompany[] 
     );
   }
 
+  const scopes: { value: DirectoryScope; label: string }[] = [
+    { value: 'following', label: `Following (${followedCount})` },
+    { value: 'all', label: `All companies (${companies.length})` },
+  ];
+
   return (
     <div className="mt-3">
+      <div className="mb-3 inline-flex rounded-md border border-border p-0.5" role="tablist">
+        {scopes.map((s) => (
+          <button
+            key={s.value}
+            role="tab"
+            aria-selected={scope === s.value}
+            onClick={() => setScope(s.value)}
+            className={`rounded px-3 py-1 text-sm ${
+              scope === s.value ? 'bg-accent/20 font-medium text-accent' : 'text-muted hover:text-foreground'
+            }`}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
@@ -58,17 +78,15 @@ export function CompanyDirectory({ companies }: { companies: DirectoryCompany[] 
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-1.5 text-sm text-muted">
-          <input type="checkbox" checked={followingOnly} onChange={(e) => setFollowingOnly(e.target.checked)} />
-          Followed newsrooms ({followed})
-        </label>
-        <span className="text-sm text-muted">
-          {visible.length} of {companies.length}
-        </span>
+        <span className="text-sm text-muted">{visible.length} shown</span>
       </div>
 
       {visible.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted">No companies match.</p>
+        <p className="py-8 text-center text-sm text-muted">
+          {scope === 'following' && followedCount === 0
+            ? 'You’re not following any companies yet. Switch to All companies and click ☆ Follow on the ones to track.'
+            : 'No companies match.'}
+        </p>
       ) : (
         <ul className="mt-3 divide-y divide-border/60 rounded-lg border border-border">
           {visible.map((c) => (
@@ -77,6 +95,7 @@ export function CompanyDirectory({ companies }: { companies: DirectoryCompany[] 
                 <Link href={`/competitive-intelligence/company/${c.id}`} className="font-medium text-accent hover:underline">
                   {c.name}
                 </Link>
+                <FollowCompanyButton companyId={c.id} followed={c.followed} />
                 {c.website ? (
                   <a
                     href={c.website}

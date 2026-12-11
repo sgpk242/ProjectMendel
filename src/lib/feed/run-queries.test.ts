@@ -48,7 +48,7 @@ const result = (url: string) => ({
 
 function searchers(over: Partial<Searchers> = {}): Searchers {
   const empty = async () => ({ results: [], skipped: { listing: 0, undated: 0 } });
-  return { openalex: empty, commercial: empty, web: empty, newsroom: async () => [], classify: async () => 0, ...over };
+  return { openalex: empty, commercial: empty, web: empty, newsroom: async () => ({ posts: [], note: null }), classify: async () => 0, ...over };
 }
 
 describe('runFeedQueries', () => {
@@ -115,7 +115,10 @@ describe('runFeedQueries', () => {
 
     it('first read: adds posts from the last 180 days and remembers every post seen', async () => {
       const { client, updates, inserted } = fakeSupabase();
-      const newsroom = vi.fn(async () => [post('recent', '2026-12-01'), post('old', '2025-01-01'), post('undated', null)]);
+      const newsroom = vi.fn(async () => ({
+        posts: [post('recent', '2026-12-01'), post('old', '2025-01-01'), post('undated', null)],
+        note: null,
+      }));
       const outcome = await runFeedQueries(
         client,
         'u1',
@@ -142,7 +145,7 @@ describe('runFeedQueries', () => {
         client,
         'u1',
         [{ id: 'n1', query_text: 'https://acme.com/news', source_type: 'newsroom', feed_url: null, seen_urls: ['https://acme.com/news/recent'] }],
-        searchers({ newsroom: async () => [post('recent', '2026-12-01'), post('brand-new', null)] }),
+        searchers({ newsroom: async () => ({ posts: [post('recent', '2026-12-01'), post('brand-new', null)], note: null }) }),
         today,
       );
       expect(outcome.added).toBe(1);
@@ -155,10 +158,15 @@ describe('runFeedQueries', () => {
         client,
         'u1',
         [{ id: 'n1', query_text: 'https://acme.com/news', source_type: 'newsroom' }],
-        searchers(),
+        searchers({ newsroom: async () => ({ posts: [], note: 'the page had 3 links: 3 to other sites, 0 navigation' }) }),
         today,
       );
-      expect(outcome).toMatchObject({ added: 0, emptyNewsrooms: 1, errors: [] });
+      expect(outcome).toMatchObject({
+        added: 0,
+        emptyNewsrooms: 1,
+        emptyNotes: ['the page had 3 links: 3 to other sites, 0 navigation'],
+        errors: [],
+      });
       expect(stamped).toEqual(['n1']);
     });
   });

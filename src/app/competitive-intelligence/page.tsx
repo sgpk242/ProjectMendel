@@ -11,7 +11,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 /** Companies with the products they supply, buy or develop, and any followed newsroom. */
 async function loadDirectory(supabase: Supabase): Promise<DirectoryCompany[]> {
   const [companies, links, products, newsroomQueries] = await Promise.all([
-    loadAll((from, to) => supabase.from('companies').select('id, name, website').order('name').range(from, to)),
+    loadAll((from, to) => supabase.from('companies').select('id, name, website, followed_at').order('name').range(from, to)),
     loadAll((from, to) =>
       supabase
         .from('product_companies')

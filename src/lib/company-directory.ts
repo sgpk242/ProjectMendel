@@ -26,10 +26,12 @@ export type DirectoryCompany = {
   /** How many linked products had evidence from an ingested source. */
   sourceLinks: number;
   newsroom: DirectoryNewsroom | null;
+  /** Followed by the user (`companies.followed_at` set). */
+  followed: boolean;
 };
 
 export function buildDirectory(
-  companies: { id: string; name: string; website: string | null }[],
+  companies: { id: string; name: string; website: string | null; followed_at?: string | null }[],
   links: { company_id: string; product_idea_id: string; role: CompanyRole; detail: string | null; source_id: string | null }[],
   productNames: Map<string, string>,
   newsrooms: Map<string, DirectoryNewsroom> = new Map(),
@@ -37,7 +39,15 @@ export function buildDirectory(
   const byCompany = new Map<string, DirectoryCompany>(
     companies.map((c) => [
       c.id,
-      { id: c.id, name: c.name, website: c.website, products: [], sourceLinks: 0, newsroom: newsrooms.get(c.id) ?? null },
+      {
+        id: c.id,
+        name: c.name,
+        website: c.website,
+        products: [],
+        sourceLinks: 0,
+        newsroom: newsrooms.get(c.id) ?? null,
+        followed: Boolean(c.followed_at),
+      },
     ]),
   );
   for (const link of links) {
@@ -53,12 +63,15 @@ export function buildDirectory(
   return [...byCompany.values()];
 }
 
-export type DirectoryFilters = { query: string; role: CompanyRole | 'all'; followingOnly?: boolean };
+/** "Following" = companies the user follows; "all" = everything found. */
+export type DirectoryScope = 'following' | 'all';
+
+export type DirectoryFilters = { query: string; role: CompanyRole | 'all'; scope?: DirectoryScope };
 
 /**
  * Companies matching the search (company or product name) and role, most
  * products first. With a role filter, only companies in that role are kept;
- * with `followingOnly`, only companies whose newsroom is followed.
+ * with scope "following", only companies the user follows.
  */
 export function filterDirectory(companies: DirectoryCompany[], filters: DirectoryFilters): DirectoryCompany[] {
   const words = normalizeName(filters.query).split(' ').filter(Boolean);
@@ -69,7 +82,7 @@ export function filterDirectory(companies: DirectoryCompany[], filters: Director
   };
   return companies
     .filter((c) => filters.role === 'all' || c.products.some((p) => p.role === filters.role))
-    .filter((c) => !filters.followingOnly || c.newsroom !== null)
+    .filter((c) => filters.scope !== 'following' || c.followed)
     .filter(matches)
     .sort((a, b) => b.products.length - a.products.length || a.name.localeCompare(b.name));
 }

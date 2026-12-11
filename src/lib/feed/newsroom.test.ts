@@ -1,9 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  analyzeListing,
+  describeEmptyListing,
   discoverFeedUrl,
   extractListingPosts,
   feedCandidates,
+  linksSummaryMarkdown,
+  numericDateOrder,
+  parseNumericDate,
   findFeedLinks,
   findNewsroom,
   newsroomPageFor,
@@ -194,21 +199,22 @@ describe('extractListingPosts', () => {
 describe('readNewsroom', () => {
   it('uses the feed when it has posts, without reading the page', async () => {
     const readPage = vi.fn();
-    const posts = await readNewsroom(
+    const read = await readNewsroom(
       { pageUrl: 'https://acme.com/news', feedUrl: 'https://acme.com/news/rss' },
       { fetchText: async () => RSS, readPage },
     );
-    expect(posts).toHaveLength(1);
+    expect(read.posts).toHaveLength(1);
+    expect(read.note).toBeNull();
     expect(readPage).not.toHaveBeenCalled();
   });
 
   it('falls back to the page when the feed fails', async () => {
-    const pagePosts = [{ url: 'https://acme.com/news/x-y-z', title: 'T', publishedDate: null, summary: null }];
-    const posts = await readNewsroom(
+    const pageRead = { posts: [{ url: 'https://acme.com/news/x-y-z', title: 'T', publishedDate: null, summary: null }], note: null };
+    const read = await readNewsroom(
       { pageUrl: 'https://acme.com/news', feedUrl: 'https://acme.com/news/rss' },
-      { fetchText: async () => Promise.reject(new Error('500')), readPage: async () => pagePosts },
+      { fetchText: async () => Promise.reject(new Error('500')), readPage: async () => pageRead },
     );
-    expect(posts).toBe(pagePosts);
+    expect(read).toBe(pageRead);
   });
 });
 
@@ -291,5 +297,99 @@ describe('findNewsroom', () => {
     const probe = vi.fn();
     await findNewsroom({ name: 'Acme', website: null }, { probe, search: async () => [] });
     expect(probe).not.toHaveBeenCalled();
+  });
+});
+
+describe('card layouts (one link spanning several lines)', () => {
+  const today = new Date('2026-12-11T12:00:00Z');
+
+  it('reads cards with a "08 October 2026" date line (Tate & Lyle style)', () => {
+    const markdown = [
+      '[Home](https://www.tateandlyle.com/) [News](https://www.tateandlyle.com/news)',
+      '',
+      '[![Image 3: Fibre](https://www.tateandlyle.com/sites/default/files/fibre.jpg)',
+      '',
+      '### Tate & Lyle expands fibre capacity in Europe',
+      '',
+      '08 October 2026',
+      '',
+      'Investment doubles soluble fibre output.](https://www.tateandlyle.com/news/tate-lyle-expands-fibre-capacity-europe)',
+      '',
+      '[',
+      '#### Half year results 2026',
+      '',
+      '12 November 2026',
+      '](https://www.tateandlyle.com/news/half-year-results-2026)',
+    ].join('\n');
+    const { posts } = analyzeListing(markdown, 'https://www.tateandlyle.com/news', today);
+    expect(posts).toEqual([
+      {
+        url: 'https://www.tateandlyle.com/news/tate-lyle-expands-fibre-capacity-europe',
+        title: 'Tate & Lyle expands fibre capacity in Europe',
+        publishedDate: '2026-10-08',
+        summary: null,
+      },
+      {
+        url: 'https://www.tateandlyle.com/news/half-year-results-2026',
+        title: 'Half year results 2026',
+        publishedDate: '2026-11-12',
+        summary: null,
+      },
+    ]);
+  });
+
+  it('reads "12/10/2026" dates month-first on a US site (ADM style)', () => {
+    const markdown = [
+      '12/10/2026',
+      '',
+      '[ADM Announces Expansion of Its Decatur Biosolutions Plant](https://www.adm.com/en-us/news/news-releases/2026/12/adm-announces-expansion-decatur-biosolutions/)',
+      '',
+      '11/24/2026',
+      '',
+      '[ADM and Partner Sign Offtake for Fermented Protein](https://www.adm.com/en-us/news/news-releases/2026/11/adm-partner-offtake/)',
+    ].join('\n');
+    const { posts } = analyzeListing(markdown, 'https://www.adm.com/en-us/news/news-releases/', today);
+    expect(posts.map((p) => [p.title, p.publishedDate])).toEqual([
+      ['ADM Announces Expansion of Its Decatur Biosolutions Plant', '2026-12-10'],
+      ['ADM and Partner Sign Offtake for Fermented Protein', '2026-11-24'],
+    ]);
+  });
+
+  it('finds links from Jina\'s links summary when the page text dropped them', () => {
+    const summary = linksSummaryMarkdown({
+      'Tate & Lyle completes acquisition of CP Kelco': 'https://www.tateandlyle.com/news/tate-lyle-completes-acquisition-cp-kelco',
+      Careers: 'https://www.tateandlyle.com/careers',
+    });
+    const { posts } = analyzeListing(`Latest news\n\n${summary}`, 'https://www.tateandlyle.com/news', today);
+    expect(posts.map((p) => p.title)).toEqual(['Tate & Lyle completes acquisition of CP Kelco']);
+  });
+
+  it('explains an empty read', () => {
+    const { posts, stats } = analyzeListing(
+      '[Cookie settings](https://onetrust.com/x) [Home](https://adm.com/) [Search](https://adm.com/search?q=)',
+      'https://www.adm.com/en-us/news/',
+      today,
+    );
+    expect(posts).toEqual([]);
+    expect(describeEmptyListing(stats)).toBe('the page had 3 links: 1 to other sites, 2 navigation, listing pages or files');
+    expect(describeEmptyListing({ links: 0, otherSite: 0, notPosts: 0 })).toMatch(/^the page came back with no links/);
+  });
+});
+
+describe('numeric dates', () => {
+  const today = new Date('2026-12-11T12:00:00Z');
+
+  it('reads a page as day-first only when it shows a day over 12 first', () => {
+    expect(numericDateOrder('12/10/2026 and 11/24/2026')).toBe('mdy');
+    expect(numericDateOrder('25/09/2026 and 08/10/2026')).toBe('dmy');
+    expect(numericDateOrder('12/10/2026')).toBe('mdy');
+  });
+
+  it('parses in the page order, switching when that reading is in the future', () => {
+    expect(parseNumericDate('Posted 12/10/2026', 'mdy', today)).toBe('2026-12-10');
+    expect(parseNumericDate('08/10/2026', 'dmy', today)).toBe('2026-10-08');
+    // Month-first would be Dec 5, 2026: in the future on Nov 1, so day-first (May 12).
+    expect(parseNumericDate('12/05/2026', 'mdy', new Date('2026-11-01T00:00:00Z'))).toBe('2026-05-12');
+    expect(parseNumericDate('no date here', 'mdy', today)).toBeNull();
   });
 });

@@ -71,6 +71,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       feedUrl,
       added: outcome.added,
       emptyNewsrooms: outcome.emptyNewsrooms,
+      emptyNotes: outcome.emptyNotes,
       classified: outcome.classified,
       errors: outcome.errors,
     },

@@ -59,8 +59,33 @@ describe('followed newsrooms', () => {
     expect(dir.find((c) => c.id === 'c1')!.newsroom).toEqual(newsroom);
     expect(dir.find((c) => c.id === 'c3')!.newsroom).toBeNull();
   });
+});
 
-  it('keeps only followed companies with followingOnly', () => {
-    expect(filterDirectory(dir, { query: '', role: 'all', followingOnly: true }).map((c) => c.name)).toEqual(['Cargill']);
+describe('following companies', () => {
+  const dir = buildDirectory(
+    companies.map((c) => ({ ...c, followed_at: c.id === 'c2' ? '2026-12-11T00:00:00Z' : null })),
+    links,
+    names,
+  );
+
+  it('marks followed companies', () => {
+    expect(dir.filter((c) => c.followed).map((c) => c.id)).toEqual(['c2']);
+  });
+
+  it('shows only followed companies in the Following scope, every company in All', () => {
+    expect(filterDirectory(dir, { query: '', role: 'all', scope: 'following' }).map((c) => c.name)).toEqual([
+      'The Coca-Cola Company',
+    ]);
+    expect(filterDirectory(dir, { query: '', role: 'all', scope: 'all' })).toHaveLength(3);
+  });
+
+  it('a newsroom alone does not make a company followed', () => {
+    const withNewsroom = buildDirectory(
+      companies,
+      links,
+      names,
+      new Map([['c1', { queryId: 'q', url: 'https://x.test/news', feedUrl: null, lastRunAt: null }]]),
+    );
+    expect(filterDirectory(withNewsroom, { query: '', role: 'all', scope: 'following' })).toEqual([]);
   });
 });

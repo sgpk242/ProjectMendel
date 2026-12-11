@@ -7,6 +7,12 @@ describe('newsroomRunMessage', () => {
     expect(newsroomRunMessage(true, { added: 0, emptyNewsrooms: 1, errors: [] })).toBe('No posts found');
   });
 
+  it('adds why, when the read knows', () => {
+    expect(newsroomRunMessage(true, { emptyNewsrooms: 1, emptyNotes: ['the page had 12 links: 12 to other sites, 0 navigation, listing pages or files'] })).toBe(
+      'No posts found. Why: the page had 12 links: 12 to other sites, 0 navigation, listing pages or files.',
+    );
+  });
+
   it('tells "no new posts" apart from "no posts"', () => {
     expect(newsroomRunMessage(true, { added: 0, emptyNewsrooms: 0 })).toBe('No new posts');
   });

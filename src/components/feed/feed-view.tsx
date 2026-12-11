@@ -49,6 +49,7 @@ type RefreshResponse = {
   added?: number;
   queries?: number;
   emptyNewsrooms?: number;
+  emptyNotes?: string[];
   skipped?: { listing: number; undated: number };
   classified?: number;
   errors?: string[];
@@ -60,7 +61,9 @@ function summarizeRefresh(ok: boolean, body: RefreshResponse): string {
   if (!ok) return body.error ?? 'Refresh failed';
   if (body.message) return body.message;
   // A single newsroom whose page had no posts.
-  if (body.queries === 1 && body.emptyNewsrooms && !body.errors?.length) return 'No posts found';
+  if (body.queries === 1 && body.emptyNewsrooms && !body.errors?.length) {
+    return body.emptyNotes?.length ? `No posts found. Why: ${body.emptyNotes.join('; ')}.` : 'No posts found';
+  }
   const parts = [`${body.added ?? 0} new`];
   const skipped = (body.skipped?.listing ?? 0) + (body.skipped?.undated ?? 0);
   if (skipped > 0) {

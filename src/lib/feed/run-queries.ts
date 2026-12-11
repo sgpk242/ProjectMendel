@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database, FeedQuery } from '@/lib/types/database';
 
 import { searchCommercial, searchNews, type JinaSearchOutcome } from './jina-search';
-import { readNewsroom, selectNewPosts, type NewsroomPost } from './newsroom';
+import { readNewsroom, selectNewPosts, type NewsroomRead } from './newsroom';
 import { searchOpenAlex } from './openalex';
 import { classifyPendingFeedItems } from './signal';
 
@@ -25,6 +25,8 @@ export type RunOutcome = {
   classified: number;
   /** Newsroom queries whose page or feed had no posts at all. */
   emptyNewsrooms: number;
+  /** Why each empty newsroom had none, when known. */
+  emptyNotes: string[];
   errors: string[];
 };
 
@@ -32,7 +34,7 @@ export type Searchers = {
   openalex: (query: string) => Promise<JinaSearchOutcome>;
   commercial: (query: string) => Promise<JinaSearchOutcome>;
   web: (query: string) => Promise<JinaSearchOutcome>;
-  newsroom: (source: { pageUrl: string; feedUrl: string | null }) => Promise<NewsroomPost[]>;
+  newsroom: (source: { pageUrl: string; feedUrl: string | null }) => Promise<NewsroomRead>;
   classify: (supabase: SupabaseClient<Database>) => Promise<number>;
 };
 
@@ -72,6 +74,7 @@ export async function runFeedQueries(
     skipped: { listing: 0, undated: 0 },
     classified: 0,
     emptyNewsrooms: 0,
+    emptyNotes: [],
     errors: [],
   };
 
@@ -81,10 +84,13 @@ export async function runFeedQueries(
       const stamp: { last_run_at: string; seen_urls?: string[] } = { last_run_at: new Date().toISOString() };
 
       if (query.source_type === 'newsroom') {
-        const posts = await searchers.newsroom({ pageUrl: query.query_text, feedUrl: query.feed_url ?? null });
+        const { posts, note } = await searchers.newsroom({ pageUrl: query.query_text, feedUrl: query.feed_url ?? null });
         // Nothing recognisable as a post (a page built by JavaScript, or not
         // a newsroom) is reported as "No posts found", not "0 new".
-        if (posts.length === 0) outcome.emptyNewsrooms++;
+        if (posts.length === 0) {
+          outcome.emptyNewsrooms++;
+          if (note) outcome.emptyNotes.push(note);
+        }
         const selected = selectNewPosts(posts, query.seen_urls ?? [], today);
         stamp.seen_urls = selected.seenUrls;
         items = selected.posts.map((p) => ({

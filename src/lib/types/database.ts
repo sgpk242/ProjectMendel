@@ -441,6 +441,7 @@ export type Database = {
           name_normalized: string;
           website: string | null;
           created_at: string;
+          followed_at: string | null;
         };
         Insert: {
           id?: string;
@@ -449,6 +450,7 @@ export type Database = {
           name_normalized: string;
           website?: string | null;
           created_at?: string;
+          followed_at?: string | null;
         };
         Update: {
           id?: string;
@@ -457,6 +459,7 @@ export type Database = {
           name_normalized?: string;
           website?: string | null;
           created_at?: string;
+          followed_at?: string | null;
         };
         Relationships: [];
       };
