@@ -66,7 +66,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const outcome = await runFeedQueries(supabase, user.id, [query]);
   return NextResponse.json(
-    { queryId: query.id, feedUrl, added: outcome.added, classified: outcome.classified, errors: outcome.errors },
+    {
+      queryId: query.id,
+      feedUrl,
+      added: outcome.added,
+      emptyNewsrooms: outcome.emptyNewsrooms,
+      classified: outcome.classified,
+      errors: outcome.errors,
+    },
     { status: 201 },
   );
 }

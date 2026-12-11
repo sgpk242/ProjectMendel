@@ -149,7 +149,7 @@ describe('runFeedQueries', () => {
       expect(inserted).toMatchObject([{ url: 'https://acme.com/news/brand-new', published_date: null }]);
     });
 
-    it('reports a newsroom page with no posts as an error and leaves it unstamped', async () => {
+    it('counts a newsroom with no posts as empty, not as an error, and still stamps it', async () => {
       const { client, stamped } = fakeSupabase();
       const outcome = await runFeedQueries(
         client,
@@ -158,8 +158,8 @@ describe('runFeedQueries', () => {
         searchers(),
         today,
       );
-      expect(outcome.errors[0]).toMatch(/^Query "https:\/\/acme.com\/news": no posts found/);
-      expect(stamped).toEqual([]);
+      expect(outcome).toMatchObject({ added: 0, emptyNewsrooms: 1, errors: [] });
+      expect(stamped).toEqual(['n1']);
     });
   });
 });

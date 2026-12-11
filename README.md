@@ -176,7 +176,8 @@ A table of every compound found in your sources, rated or not.
   that says so.
 - **Applications:** grouped by category, each with its evidence, removable.
 - **Suppliers and buyers:** suppliers, buyers and developers, each with a
-  detail and evidence. Remove with ×, or add a company by hand.
+  detail and evidence. Each company links to its page on Competitive
+  Intelligence. Remove with ×, or add a company by hand.
 - **Activity:** every source that mentions the product, newest first. Each
   shows its date, its signal tag and what it said about the product. Filter
   by signal.
@@ -206,6 +207,10 @@ The home for competitor tracking.
   research, with the products it supplies, buys or develops (each linked to
   its product page). Search by company or product name, and filter by role.
   De-listed products are left out.
+- **Company pages:** click a company's name (here, or under Suppliers and
+  buyers on a product page) to open its page. It shows the newsroom (follow,
+  run, latest posts with signal tags), products by role with evidence, and
+  the ingested sources that cite the company.
 - **Follow a newsroom:** on any company, "+ Follow newsroom" takes the
   company's press page. Paste its URL (or its RSS feed), or click **Find**:
   it tries the usual paths on the company's website, then one web search,
@@ -214,7 +219,9 @@ The home for competitor tracking.
   - The first read adds posts from the last 180 days; after that, only new
     posts.
   - Each followed newsroom shows whether it's read through RSS or the page,
-    when it last ran, **▶ Run** and **Unfollow**.
+    when it last ran, **▶ Run** and **Unfollow**. A run says "No posts
+    found" when the page or feed has no posts it can recognise, and "No new
+    posts" when everything was seen before.
   - Tick "Followed newsrooms" to list only those companies.
 - **Planned:** a GRAS notice scraper, a patent scraper, and a competitor
   sitemap monitor that flags new, removed or changed pages as possible signs
@@ -313,7 +320,7 @@ company's site or a press-release wire, leaving out navigation, listing pages
 and files. Each post's date comes from its URL or the text beside the link.
 `selectNewPosts` keeps posts not in `feed_queries.seen_urls`; the first read
 keeps only those dated in the last 180 days. A run that finds no posts at all
-is reported as an error.
+reports "No posts found" (`emptyNewsrooms` in the run outcome).
 
 ### Product research
 
@@ -440,7 +447,7 @@ Next (see [`PROGRESS.md`](PROGRESS.md) for detail and open questions):
 2. Product page follow-ups:
    - quick wins first: theses linked to products, "watch a product", editing
      market estimates and production routes;
-   - then company detail pages (under Competitive Intelligence), an expert
+   - then company notes, an expert
      brief, research freshness and a smarter radar.
 3. Scheduled feed refresh (newsrooms included).
 4. A competitor sitemap monitor.

@@ -74,7 +74,9 @@ export function CompanyDirectory({ companies }: { companies: DirectoryCompany[] 
           {visible.map((c) => (
             <li key={c.id} className="px-4 py-3">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="font-medium">{c.name}</span>
+                <Link href={`/competitive-intelligence/company/${c.id}`} className="font-medium text-accent hover:underline">
+                  {c.name}
+                </Link>
                 {c.website ? (
                   <a
                     href={c.website}

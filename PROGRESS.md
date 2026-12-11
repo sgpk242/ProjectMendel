@@ -49,6 +49,12 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **How posts are read:** through its RSS / Atom feed when it has one; otherwise the page is read with Jina Reader and its article links are taken.
   - **What gets added:** the first read adds posts from the last 180 days. After that, only posts not seen before are added. Items are signal-tagged and labelled "<Company> newsroom" in the feed. The feed can now be filtered by query type.
   - Following fills in the company's website if it was empty.
+  - **Run results:** a run whose page or feed has nothing recognisable as a post says "No posts found". One whose posts were all seen before says "No new posts".
+- **Company pages** (`/competitive-intelligence/company/[id]`):
+  - **What's on it:** the newsroom (follow, run, its latest 15 posts with signal tags), products by role with their evidence, and the ingested sources that cite the company.
+  - **Links in:** company names link here from the Companies directory and from Suppliers and buyers on product pages.
+  - **Not yet:** company notes.
+- "+ Follow newsroom" is now a visible button. It was faint muted text.
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.
@@ -70,7 +76,7 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - **curation:** delete or add a market estimate; edit or remove a production route; edit the description; "Same as…" manual merge.
 
    Then:
-   - **company detail pages** under Competitive Intelligence (sources that mention the company, its products, notes), with supplier and buyer names on product pages linking to them;
+   - **company pages, remaining:** notes on a company (the page itself is done);
    - **expert brief:** facts, uncertainties and questions to ask, copyable as Markdown;
    - **research freshness:** show "running" after a reload, a stale badge after 90 days, optional automatic re-research on new commercial signals;
    - **radar:** show the market range, growth rate and new activity.

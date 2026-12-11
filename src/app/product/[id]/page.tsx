@@ -422,7 +422,12 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
                       {list.map((c) => (
                         <li key={c.id} className="text-sm">
                           <span className="flex items-baseline gap-2">
-                            <span className="font-medium">{c.companyName}</span>
+                            <Link
+                              href={`/competitive-intelligence/company/${c.company_id}`}
+                              className="font-medium text-accent hover:underline"
+                            >
+                              {c.companyName}
+                            </Link>
                             <RemoveButton
                               url={`/api/product-ideas/${product.id}/companies/${c.id}`}
                               label={`Remove ${c.companyName} as ${COMPANY_ROLE_LABELS[role].toLowerCase()}`}

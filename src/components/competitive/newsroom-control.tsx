@@ -6,23 +6,10 @@ import { useState } from 'react';
 import { Spinner } from '@/components/ui/spinner';
 import type { DirectoryNewsroom } from '@/lib/company-directory';
 import { formatLastRun } from '@/lib/feed/last-run';
+import { newsroomRunMessage, type NewsroomRunResult } from '@/lib/feed/newsroom-message';
 
 type Candidate = { url: string; title: string | null; via: 'website' | 'search' };
 
-type RunBody = {
-  added?: number;
-  classified?: number;
-  errors?: string[];
-  error?: string;
-};
-
-function describeRun(ok: boolean, body: RunBody): string {
-  if (!ok) return body.error ?? 'Failed';
-  const added = body.added ?? 0;
-  const parts = [`${added} new ${added === 1 ? 'post' : 'posts'} in the Sources Feed`];
-  if (body.errors?.length) parts.push(`Errors: ${body.errors.join('; ')}`);
-  return parts.join('. ');
-}
 
 /** Short label for a newsroom URL: host plus path. */
 function shortUrl(url: string): string {
@@ -73,14 +60,14 @@ export function NewsroomControl({ companyId, newsroom }: { companyId: string; ne
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url }),
       });
-      const body = (await res.json().catch(() => ({}))) as RunBody & { feedUrl?: string | null };
+      const body = (await res.json().catch(() => ({}))) as NewsroomRunResult & { feedUrl?: string | null };
       if (res.ok) {
         const via = body.feedUrl ? 'Following through its RSS feed' : 'Following (reading the page; no RSS feed found)';
-        setMessage(`${via}. ${describeRun(true, body)}`);
+        setMessage(`${via}. ${newsroomRunMessage(true, body)}`);
         setOpen(false);
         setCandidates(null);
         setUrl('');
-      } else setMessage(describeRun(false, body));
+      } else setMessage(newsroomRunMessage(false, body));
     } catch {
       setMessage('Follow failed: network error');
     }
@@ -98,7 +85,7 @@ export function NewsroomControl({ companyId, newsroom }: { companyId: string; ne
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ queryId: newsroom.queryId }),
       });
-      setMessage(describeRun(res.ok, (await res.json().catch(() => ({}))) as RunBody));
+      setMessage(newsroomRunMessage(res.ok, (await res.json().catch(() => ({}))) as NewsroomRunResult));
     } catch {
       setMessage('Run failed: network error');
     }
@@ -156,7 +143,10 @@ export function NewsroomControl({ companyId, newsroom }: { companyId: string; ne
   if (!open) {
     return (
       <div className="mt-1.5 text-xs">
-        <button onClick={() => setOpen(true)} className="text-muted hover:text-accent">
+        <button
+          onClick={() => setOpen(true)}
+          className="rounded border border-accent/50 px-2 py-0.5 font-medium text-accent hover:bg-accent/10"
+        >
           + Follow newsroom
         </button>
         {message && <p className="mt-1 text-muted">{message}</p>}

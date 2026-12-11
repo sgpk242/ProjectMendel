@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+
+import { newsroomRunMessage } from './newsroom-message';
+
+describe('newsroomRunMessage', () => {
+  it('says "No posts found" when the newsroom had no posts', () => {
+    expect(newsroomRunMessage(true, { added: 0, emptyNewsrooms: 1, errors: [] })).toBe('No posts found');
+  });
+
+  it('tells "no new posts" apart from "no posts"', () => {
+    expect(newsroomRunMessage(true, { added: 0, emptyNewsrooms: 0 })).toBe('No new posts');
+  });
+
+  it('counts new posts', () => {
+    expect(newsroomRunMessage(true, { added: 1 })).toBe('1 new post in the Sources Feed');
+    expect(newsroomRunMessage(true, { added: 4 })).toBe('4 new posts in the Sources Feed');
+  });
+
+  it('shows errors and failures', () => {
+    expect(newsroomRunMessage(true, { added: 0, errors: ['Query "x": Jina Reader request failed: 451'] })).toBe(
+      'Error: Query "x": Jina Reader request failed: 451',
+    );
+    expect(newsroomRunMessage(false, { error: 'Company not found' })).toBe('Company not found');
+  });
+});

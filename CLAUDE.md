@@ -99,6 +99,8 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-11 | Newsrooms are read through their RSS / Atom feed when one is found, else the listing page via Jina Reader (same-site or wire article links) | Feeds give exact titles and dates at no Jina cost; most newsrooms have no feed |
 | 2026-12-11 | A newsroom URL is pasted or found (usual paths on the company site, then one web search) and confirmed by hand; no Groq | Cheap, and a wrong newsroom floods the feed |
 | 2026-12-11 | A newsroom's first read adds only posts dated in the last 180 days; later reads add posts not in `seen_urls` (undated included); every post seen is remembered | Avoids a backlog of old posts; "new on the page" is the evidence an undated post is recent |
+| 2026-12-11 | A newsroom run with no recognisable posts reports "No posts found" (counted as `emptyNewsrooms`, not an error); a run where every post was seen before reports "No new posts" | The two mean different things: a wrong or JavaScript-built page versus a quiet newsroom |
+| 2026-12-11 | Company pages at `/competitive-intelligence/company/[id]` (newsroom, products by role with evidence, citing sources); company names on product pages and in the directory link to them; notes deferred | Supplier and buyer names should lead somewhere; built ahead of the rest of item 3 because the product-page link was asked for now |
 | 2026-12-11 | Patent scraper added to the roadmap after the GRAS scraper | Patent filings signal what competitors are working on |
 
 ## Working with me

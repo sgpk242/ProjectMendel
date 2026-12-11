@@ -47,6 +47,8 @@ const QUERY_GUIDES: Record<SearchFeedSourceType, { structure: string; example: s
 
 type RefreshResponse = {
   added?: number;
+  queries?: number;
+  emptyNewsrooms?: number;
   skipped?: { listing: number; undated: number };
   classified?: number;
   errors?: string[];
@@ -57,6 +59,8 @@ type RefreshResponse = {
 function summarizeRefresh(ok: boolean, body: RefreshResponse): string {
   if (!ok) return body.error ?? 'Refresh failed';
   if (body.message) return body.message;
+  // A single newsroom whose page had no posts.
+  if (body.queries === 1 && body.emptyNewsrooms && !body.errors?.length) return 'No posts found';
   const parts = [`${body.added ?? 0} new`];
   const skipped = (body.skipped?.listing ?? 0) + (body.skipped?.undated ?? 0);
   if (skipped > 0) {
@@ -65,6 +69,9 @@ function summarizeRefresh(ok: boolean, body: RefreshResponse): string {
     );
   }
   if (body.classified) parts.push(`${body.classified} classified`);
+  if (body.emptyNewsrooms) {
+    parts.push(`no posts found on ${body.emptyNewsrooms} ${body.emptyNewsrooms === 1 ? 'newsroom' : 'newsrooms'}`);
+  }
   const summary = parts.join(' · ');
   return body.errors?.length ? `${summary}. Errors: ${body.errors.join('; ')}` : summary;
 }

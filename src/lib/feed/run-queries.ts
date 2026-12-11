@@ -23,6 +23,8 @@ export type RunOutcome = {
   queries: number;
   skipped: { listing: number; undated: number };
   classified: number;
+  /** Newsroom queries whose page or feed had no posts at all. */
+  emptyNewsrooms: number;
   errors: string[];
 };
 
@@ -69,6 +71,7 @@ export async function runFeedQueries(
     queries: queries.length,
     skipped: { listing: 0, undated: 0 },
     classified: 0,
+    emptyNewsrooms: 0,
     errors: [],
   };
 
@@ -79,11 +82,9 @@ export async function runFeedQueries(
 
       if (query.source_type === 'newsroom') {
         const posts = await searchers.newsroom({ pageUrl: query.query_text, feedUrl: query.feed_url ?? null });
-        if (posts.length === 0) {
-          // Nothing recognisable as a post: a page built by JavaScript, or
-          // not a newsroom. Say so rather than report "0 new".
-          throw new Error('no posts found on the newsroom page; check the URL, or paste its RSS feed instead');
-        }
+        // Nothing recognisable as a post (a page built by JavaScript, or not
+        // a newsroom) is reported as "No posts found", not "0 new".
+        if (posts.length === 0) outcome.emptyNewsrooms++;
         const selected = selectNewPosts(posts, query.seen_urls ?? [], today);
         stamp.seen_urls = selected.seenUrls;
         items = selected.posts.map((p) => ({
