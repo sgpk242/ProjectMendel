@@ -13,7 +13,7 @@ describe('parseClassMapReply', () => {
       "1": {"classes": ["hmos", "made_up", "hmos", "infant_medical_nutrition"], "confidence": 0.93, "proposed": null, "shortName": "3-FL", "moleculeClass": "oligosaccharide"},
       "2": {"classes": ["biomass_proteins"], "confidence": 55, "proposed": {"name": "Mycelium Ingredients", "parent": "animal_free_proteins", "reason": "No fungal class"}, "shortName": "mycelium", "moleculeClass": "nonsense"},
       "3": {"classes": ["made_up"], "confidence": 0.9},
-      "4": {"classes": ["hmos"], "confidence": 1.7},
+      "4": {"classes": ["hmos"], "confidence": 1.7, "family": true},
       "9": {"classes": ["hmos"], "confidence": 0.9}
     }}`;
     const r = parseClassMapReply(reply, 4, map, 'notice');
@@ -23,6 +23,7 @@ describe('parseClassMapReply', () => {
       shortName: '3-FL',
       moleculeClass: 'oligosaccharide',
       proposedClass: null,
+      isFamily: false,
     });
     expect(r.get(2)).toEqual({
       classIds: ['biomass_proteins'],
@@ -30,10 +31,12 @@ describe('parseClassMapReply', () => {
       shortName: 'mycelium',
       moleculeClass: null,
       proposedClass: { name: 'Mycelium Ingredients', parentId: 'animal_free_proteins', reason: 'No fungal class' },
+      isFamily: false,
     });
     // No valid class: nothing to be confident about.
     expect(r.get(3)).toMatchObject({ classIds: [], confidence: 0 });
     expect(r.get(4)!.confidence).toBe(1);
+    expect(r.get(4)!.isFamily).toBe(true);
     expect(r.has(9)).toBe(false);
   });
 

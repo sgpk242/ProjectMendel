@@ -11,7 +11,7 @@ import {
 } from '@/lib/product-classes/classify';
 import { decideByTree } from '@/lib/product-classes/decide';
 import { loadClassMap, saveModelClasses } from '@/lib/product-classes/store';
-import type { ClassMap } from '@/lib/product-classes/tree';
+import { CLASS_REVIEW_THRESHOLD, type ClassMap } from '@/lib/product-classes/tree';
 import { findOrCreateProducts, type Resolve } from '@/lib/product-match';
 import { normalizeName, resolveCompounds } from '@/lib/pubchem';
 import type { Database, Json } from '@/lib/types/database';
@@ -89,6 +89,8 @@ export type ProfileOutcome = {
   added: number;
   needReview: number;
   ignored: number;
+  /** Family names skipped as products ("probiotics"), by the extraction, the word check or the class tree. */
+  families: string[];
   fields: ('name' | 'description' | 'headquarters')[];
   errors: string[];
 };
@@ -99,7 +101,7 @@ export function profileNotes(o: ProfileOutcome): string {
     `Read ${o.pagesRead} page${o.pagesRead === 1 ? '' : 's'}${o.searched ? ' (plus a web search)' : ''}${o.fields.length ? `: ${o.fields.join(', ')}` : ''}.`,
   ];
   const total = o.linkedExisting + o.added + o.needReview + o.ignored;
-  if (total === 0) parts.push('No products found.');
+  if (total === 0) parts.push(o.families.length ? 'No specific products found.' : 'No products found.');
   else {
     const bits = [
       o.linkedExisting ? `${o.linkedExisting} already in Mendel` : '',
@@ -108,6 +110,10 @@ export function profileNotes(o: ProfileOutcome): string {
       o.ignored ? `${o.ignored} not on the class tree (ignored)` : '',
     ].filter(Boolean);
     parts.push(`${total} product${total === 1 ? '' : 's'}: ${bits.join(', ')}.`);
+  }
+  if (o.families.length) {
+    const shown = o.families.slice(0, 5).join(', ');
+    parts.push(`Skipped ${o.families.length} famil${o.families.length === 1 ? 'y' : 'ies'} of products (${shown}${o.families.length > 5 ? ', …' : ''}).`);
   }
   if (o.errors.length) parts.push(`Problems: ${o.errors.slice(0, 3).join('; ')}`);
   return parts.join(' ');
@@ -169,6 +175,7 @@ async function buildProfile(
     added: 0,
     needReview: 0,
     ignored: 0,
+    families: [],
     fields: [],
     errors: [],
   };
@@ -201,10 +208,17 @@ async function buildProfile(
   // A name guessed from the title ("Home") gives way to the one the pages use.
   const nameGuessed = Boolean(evidence.name && 'guessed' in evidence.name);
   const named = { ...company, name: (nameGuessed && reading.profile.name?.value) || company.name };
+  outcome.families.push(...reading.families);
+  // No specific products: one web search, led by the families the pages
+  // name ("Novonesis probiotics synbiotics products") when they name any.
   if (products.length === 0) {
     outcome.searched = true;
     try {
-      const results = await deps.search(`${named.name} products ingredients`);
+      const query =
+        reading.families.length > 0
+          ? `${named.name} ${reading.families.slice(0, 3).join(' ')} products`
+          : `${named.name} products ingredients`;
+      const results = await deps.search(query);
       // The company's own pages first.
       const ordered = [
         ...results.filter((r) => sameSite(r.url, company.website)),
@@ -221,13 +235,13 @@ async function buildProfile(
         }
       }
       outcome.pagesRead += found.length;
-      if (found.length > 0)
-        products = (
-          await readCompanySite(named, found, {
-            withProfile: false,
-            complete: deps.complete,
-          })
-        ).products;
+      if (found.length > 0) {
+        const searched = await readCompanySite(named, found, { withProfile: false, complete: deps.complete });
+        products = searched.products;
+        for (const f of searched.families) {
+          if (!outcome.families.some((x) => normalizeName(x) === normalizeName(f))) outcome.families.push(f);
+        }
+      }
     } catch (err) {
       outcome.errors.push(`Web search: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -361,8 +375,13 @@ async function placeProducts(
     for (const { p, i } of fresh) {
       const cls = classes.get(String(i)) ?? null;
       const decision = decideByTree(cls);
-      if (decision === 'add' && cls) toAdd.push({ p, i, cls });
-      else if (decision === 'review' && cls) {
+      if (cls?.isFamily && decision === 'ignore' && cls.confidence >= CLASS_REVIEW_THRESHOLD) {
+        outcome.families.push(p.name);
+        continue;
+      }
+      // A name that reads like a family ("marine fatty acids") goes to a human even when the tree is sure.
+      if (decision === 'add' && cls && !p.possibleCategory) toAdd.push({ p, i, cls });
+      else if ((decision === 'review' || decision === 'add') && cls) {
         reviews.push({
           user_id: userId,
           company_id: companyId,
@@ -376,6 +395,7 @@ async function placeProducts(
           proposed_class: (cls.proposedClass ?? null) as Json,
           evidence_url: p.evidence.url,
           quote: p.evidence.quote,
+          reason: p.possibleCategory ? 'possible_category' : null,
         });
       } else outcome.ignored++;
     }

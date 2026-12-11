@@ -1,4 +1,5 @@
 import type { ClassResult } from '@/lib/product-classes/classify';
+import { categoryCheck } from '@/lib/product-classes/category-check';
 import { decideByTree } from '@/lib/product-classes/decide';
 
 /**
@@ -29,9 +30,15 @@ export function decideNotice(
 ): GrasDecision {
   const productName = cls?.shortName || notice.substance;
   if (knownCompanyId) return { action: 'company', productName };
-  const decision = decideByTree(cls);
-  // A notice with no notifier name can't add a company: a human decides.
-  if (decision === 'add') return notice.notifierName ? { action: 'add', productName } : { action: 'review', productName: null };
+  const decision = decideByTree(cls, { family: 'review' });
+  // A notice with no notifier name can't add a company, and a substance
+  // named like a family ("probiotic cultures") may not be one product: a
+  // human decides.
+  if (decision === 'add') {
+    return notice.notifierName && categoryCheck(productName) === null
+      ? { action: 'add', productName }
+      : { action: 'review', productName: null };
+  }
   return { action: decision, productName: null };
 }
 

@@ -8,6 +8,7 @@ const cls = (confidence: number, { proposed = false, classIds = ['hmos'] } = {})
   shortName: '3-FL',
   moleculeClass: null,
   proposedClass: proposed ? { name: 'Fucosylated sugars', parentId: 'infant_medical_nutrition', reason: null } : null,
+  isFamily: false,
 });
 
 describe('decideNotice', () => {
@@ -35,6 +36,15 @@ describe('decideNotice', () => {
     expect(decideNotice(notice, null, cls(0.39))).toEqual({ action: 'ignore', productName: null });
     expect(decideNotice(notice, null, cls(0.9, { classIds: [] })).action).toBe('ignore');
     expect(decideNotice(notice, null, null)).toEqual({ action: 'retry', productName: null });
+  });
+});
+
+describe('decideNotice: families', () => {
+  const notice = { substance: 'Probiotic cultures', notifierName: 'Some Co' };
+  it('sends a family to review instead of adding it, by the model or by its name', () => {
+    expect(decideNotice(notice, null, { ...cls(0.9), shortName: 'Lacticaseibacillus rhamnosus HN001', isFamily: true }).action).toBe('review');
+    expect(decideNotice(notice, null, { ...cls(0.9), shortName: 'probiotics' }).action).toBe('review');
+    expect(decideNotice(notice, null, { ...cls(0.3), isFamily: true }).action).toBe('ignore');
   });
 });
 

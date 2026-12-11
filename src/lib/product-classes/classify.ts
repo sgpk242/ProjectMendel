@@ -38,6 +38,8 @@ export type ClassResult = {
   /** Notices only. */
   moleculeClass: MoleculeClass | null;
   proposedClass: ProposedClass | null;
+  /** The item names a family of products ("probiotics", "fatty acids"), not one product. */
+  isFamily: boolean;
 };
 
 export type ClassifyKind = 'notice' | 'product';
@@ -56,9 +58,10 @@ ${classPromptList(map)}
 For each item, return:
 - "classes": up to 3 class ids from the list above, best first. Use the most specific class that fits. A product can sit in several classes when it is sold into several end uses (an enzyme used in food and feed); list the main one first. Only ids from the list.
 - "confidence": 0 to 1, how sure you are that the item belongs on this map: in the first class, or in a closely related class the map should add (then also give "proposed"). The map covers products made by microbial fermentation or enzymatic biocatalysis. Use 0.9+ only when the item plainly belongs (2'-fucosyllactose → hmos). Use 0.4–0.7 when it might belong but is ambiguous or too little is known. Use below 0.4 when it is not a biomanufactured product of this kind at all (a plant extract, a mineral, a chemically synthesized additive, a food made by conventional processing) or fits no class even loosely.
+- "family": true when the item names a family of products rather than one product ("fatty acids", "probiotics", "protein ingredients", "enzymes"); false for one substance, strain, protein, enzyme or defined commercial ingredient ("palmitic acid", "Lactobacillus rhamnosus GG", "lactase", "galacto-oligosaccharides").
 - "proposed": only when the item belongs near the map but no existing class fits it well (the map should add one): { "name": "<new class name, in the style of the list>", "parent": "<id of the existing class it belongs under>", "reason": "<one short sentence>" }. Otherwise null. "classes" still holds the closest existing classes.${noticeFields}
 
-Return JSON: { "items": { "<n>": { "classes": ["<id>"], "confidence": 0.9, "proposed": null${kind === 'notice' ? ', "shortName": "...", "moleculeClass": "..."' : ''} } } }, keyed by each item's "n". Respond with ONLY valid JSON.`;
+Return JSON: { "items": { "<n>": { "classes": ["<id>"], "confidence": 0.9, "family": false, "proposed": null${kind === 'notice' ? ', "shortName": "...", "moleculeClass": "..."' : ''} } } }, keyed by each item's "n". Respond with ONLY valid JSON.`;
 }
 
 /** Parse the model's reply: keys are the batch's item numbers ("1", "2", …). */
@@ -98,13 +101,13 @@ export function parseClassMapReply(text: string, count: number, map: ClassMap, k
     const shortName = kind === 'notice' && typeof v.shortName === 'string' && v.shortName.trim() ? v.shortName.trim().slice(0, 200) : null;
     const moleculeClass =
       kind === 'notice' && MOLECULE_CLASSES.includes(v.moleculeClass as MoleculeClass) ? (v.moleculeClass as MoleculeClass) : null;
-    result.set(n, { classIds, confidence, shortName, moleculeClass, proposedClass });
+    result.set(n, { classIds, confidence, shortName, moleculeClass, proposedClass, isFamily: v.family === true });
   }
   return result;
 }
 
 /** Tokens per item in the reply. */
-const REPLY_TOKENS: Record<ClassifyKind, number> = { notice: 120, product: 60 };
+const REPLY_TOKENS: Record<ClassifyKind, number> = { notice: 125, product: 65 };
 const CHARS_PER_TOKEN = 3;
 const PROMPT_OVERHEAD_TOKENS = 600;
 const MAX_ITEMS_PER_CALL = 20;

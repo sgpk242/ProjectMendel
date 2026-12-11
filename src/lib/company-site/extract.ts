@@ -1,6 +1,7 @@
 import Groq from 'groq-sdk';
 
 import { normalizeCompanyName } from '@/lib/companies';
+import { categoryCheck } from '@/lib/product-classes/category-check';
 import type { Complete } from '@/lib/product-classes/classify';
 import { tokenBudget } from '@/lib/pipeline/compounds';
 import { normalizeName } from '@/lib/pubchem';
@@ -38,9 +39,16 @@ export type FoundProduct = {
   /** 'supplier': sold now; 'developer': in development, not yet sold. */
   role: 'supplier' | 'developer';
   evidence: Evidence;
+  /** The name reads like a family with a specific word ("marine fatty acids"): a human decides. */
+  possibleCategory: boolean;
 };
 
-export type SiteReading = { profile: ProfileFields; products: FoundProduct[] };
+export type SiteReading = {
+  profile: ProfileFields;
+  products: FoundProduct[];
+  /** Families the pages name instead of specific products ("probiotics"): search terms, never products. */
+  families: string[];
+};
 
 /** Characters of page text one request can carry under the per-minute token limit. */
 export function pageTextBudget(): number {
@@ -59,7 +67,8 @@ function systemPrompt(withProfile: boolean): string {
   return `You read pages from a company's website (or pages about the company) and report only what they say.
 
 Return JSON with:${profile}
-- "products": the specific products the company itself makes, sells or is developing: ingredients, compounds, proteins, enzymes, cultures and strains, oils, fibers, materials, drug substances. Each: { "name": "<generic name of the substance, e.g. allulose, not a brand>", "aliases": ["<other generic names or abbreviations the page uses>"], "brands": ["<the company's brand names for it>"], "role": "sells" | "developing", "quote": "<the sentence from the page naming it>", "page": n }. Use "developing" for pipeline, pilot or not-yet-launched products; "sells" when it is on the market. When the page gives only a brand, use the brand as "name" unless the page says what substance it is. Leave out services, equipment, broad categories ("texturizing solutions", "specialty food ingredients"), customers' products and other companies' products. At most ${MAX_PRODUCTS}.
+- "products": the specific products the company itself makes, sells or is developing: ingredients, compounds, proteins, enzymes, cultures and strains, oils, fibers, materials, drug substances. Each: { "name": "<generic name of the substance, e.g. allulose, not a brand>", "aliases": ["<other generic names or abbreviations the page uses>"], "brands": ["<the company's brand names for it>"], "role": "sells" | "developing", "level": "product" | "family", "quote": "<the sentence from the page naming it>", "page": n }. Use "developing" for pipeline, pilot or not-yet-launched products; "sells" when it is on the market. When the page gives only a brand, use the brand as "name" unless the page says what substance it is.
+  A product is ONE specific thing: one substance (palmitic acid, cetyl alcohol, 2'-fucosyllactose), one strain (Lactobacillus rhamnosus GG), one protein or enzyme (lactase), or one defined commercial ingredient or brand (a named oil, a named probiotic blend). A family is a name for many products: "fatty acids", "fatty alcohols", "probiotics", "prebiotics", "synbiotics", "enzymes", "protein ingredients", "HMOs", "specialty oils". When the page names specific members of a family, list those members, each with "level": "product". When it names only the family, list the family once with "level": "family" (it is used to search for the specific products, never stored as one). Leave out services, equipment, marketing categories ("texturizing solutions", "specialty food ingredients"), customers' products and other companies' products. At most ${MAX_PRODUCTS}.
 
 Every "quote" must be copied word for word from the page given by "page" (its number). Leave out anything you cannot quote. Respond with ONLY valid JSON.`;
 }
@@ -92,6 +101,7 @@ export function parseSiteReply(
   const empty: SiteReading = {
     profile: { name: null, description: null, headquarters: null },
     products: [],
+    families: [],
   };
   const reply = parseJsonReply(text);
   if (!reply) return empty;
@@ -163,6 +173,7 @@ export function parseSiteReply(
   }
 
   const products: FoundProduct[] = [];
+  const families: string[] = [];
   const seen = new Set<string>();
   const companyKey = squash(normalizeCompanyName(company.name));
   for (const raw of Array.isArray(reply.products) ? reply.products : []) {
@@ -184,15 +195,22 @@ export function parseSiteReply(
     const key = normalizeName(name);
     if (!key || seen.has(key)) continue;
     seen.add(key);
+    // A family is never a product: the model's own call, or the word check's.
+    const verdict = categoryCheck(name);
+    if (p.level === 'family' || verdict === 'category') {
+      families.push(name);
+      continue;
+    }
     products.push({
       name,
       aliases,
       brands,
       role: p.role === 'developing' ? 'developer' : 'supplier',
       evidence: { url: q.page.url, quote: q.quote },
+      possibleCategory: verdict === 'possible',
     });
   }
-  return { profile, products };
+  return { profile, products, families };
 }
 
 /**
@@ -208,6 +226,7 @@ export async function readCompanySite(
     return {
       profile: { name: null, description: null, headquarters: null },
       products: [],
+      families: [],
     };
   const maxTokens = Math.min(tokenBudget().maxTokens, 4000);
   const reply = await complete(

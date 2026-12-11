@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(51);
+select plan(52);
 
 -- ------------------------------------------------------------- fixtures ---
 -- Inserted as the table owner, so RLS doesn't apply here.
@@ -222,6 +222,12 @@ select throws_ok(
      values ('11111111-1111-1111-1111-111111111111', 'd0000000-0000-0000-0000-0000000000ff',
              'Kojibiose', 'kojibiose', 'supplier', 'https://other.test/') $$,
   '42501', null, 'cannot queue a product review on another user''s company'
+);
+select throws_ok(
+  $$ insert into company_product_reviews (user_id, company_id, product_name, product_name_normalized, role, evidence_url, reason)
+     values ('11111111-1111-1111-1111-111111111111', 'd0000000-0000-0000-0000-000000000001',
+             'Probiotics', 'probiotics', 'supplier', 'https://cargill.test/', 'because') $$,
+  '23514', null, 'a review reason must be a known one (028)'
 );
 
 -- ------------------------------------------------- as the other user ---

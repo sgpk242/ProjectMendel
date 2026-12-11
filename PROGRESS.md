@@ -122,6 +122,12 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
 - **Being added to Mendel is an activity:** products added from a GRAS notice or a company's website have no sources, so they showed no "last activity". Now the day a product was added counts:
   - `/products` "Last activity" and the product page's "Sources · last activity" take the later of the newest source and the day it was added;
   - the product page's Activity timeline has an **Added to Mendel** entry, placed by date, saying what added it: the FDA GRAS notice (GRN link and notifier), the company's website, or the source; "added by hand" otherwise.
+- **Families of products are no longer added as products** (028). Triggered by C16 Biosciences ("fatty acids", "fatty alcohols") and Novonesis (probiotics, prebiotics, synbiotics, protein ingredients in review).
+  - **Word check** (`src/lib/product-classes/category-check.ts`): a plural family noun (acids, alcohols, oils, proteins, enzymes, cultures, ingredients, probiotics / prebiotics / synbiotics…) with only generic words in front ("fatty", "protein", "specialty") reads as a **category**, and so does a class name on the tree. A family noun with a specific modifier ("marine fatty acids") is a **possible** category. Digits, primes and Greek letters ("omega-3 fatty acids", "α-lactalbumin") make it specific.
+  - **Company websites:** the prompt asks for one specific product per entry, and marks families with `level: family`. Families are set aside and named in the run's notes ("Skipped 3 families of products (…)"). If the site names only families, the one web search is led by them ("Novonesis probiotics synbiotics prebiotics products") and up to 2 top pages are read for specific products. A possible category never goes straight in; it goes to review with a "Looks like a category" badge. The class tree's classifier also flags a family; a confident family is skipped.
+  - **Ingest:** the compound prompt says list members, never the family; category names are dropped.
+  - **GRAS:** a notice whose product reads like a category, or that the classifier flags as a family, goes to review instead of being added.
+  - **Cleanup:** `/maintenance` → **Products that look like categories** lists existing ones (de-listed skipped). **Delete** removes the product; **Keep** marks it as real (`product_ideas.category_checked_at`) so it isn't listed again. Review items on `/maintenance` whose names read like a category (including the 4 Novonesis entries) carry a badge.
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.
@@ -135,7 +141,7 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - they get signal tags;
    - nothing from navigation or category pages gets in.
 
-   Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #5 exists.
+   Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #6 exists.
 2. **GRAS notices and the class map: live check (yours).**
    1. Run `/maintenance` Step 4 to classify your products.
    2. Open **Product Class Tree** and check it matches your JSON.
@@ -146,8 +152,9 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - the source: Google Patents, USPTO or EPO;
    - matching to companies (assignee) and products (aliases);
    - where it lives (Competitive Intelligence).
-3. **Add company: live check (yours).** Add 2–3 companies you don't have yet, e.g. one ingredient maker with a product catalogue and one startup with a pipeline page. Check that the description and headquarters are right and sourced, that the products found are real products of theirs (not categories or other companies' products), and where they landed (added, review on `/maintenance`, ignored per the run's "Last run" line). Send any company whose products come out empty or wrong, with its URL.
-4. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
+3. **Category check: live check (yours).** On `/maintenance`, use **Products that look like categories** to delete "fatty acids" and "fatty alcohols" (and anything else it lists that isn't a product), and delete the 4 badged Novonesis review items. Then click **Refresh profile** on C16 Biosciences and Novonesis. The run's notes should list the families skipped, and anything added or sent to review should be specific products. Send any real product the check flags (Keep clears it) and any family that still gets through.
+4. **Add company: live check (yours).** Add 2–3 companies you don't have yet, e.g. one ingredient maker with a product catalogue and one startup with a pipeline page. Check that the description and headquarters are right and sourced, that the products found are real products of theirs (not categories or other companies' products), and where they landed (added, review on `/maintenance`, ignored per the run's "Last run" line). Send any company whose products come out empty or wrong, with its URL.
+5. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
    - **link theses to products**, and "New thesis about this product";
    - **watch a product:** one click creates a Commercial feed query for its names;
    - **curation:** delete or add a market estimate; edit or remove a production route; edit the description; "Same as…" manual merge.
@@ -157,15 +164,15 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - **expert brief:** facts, uncertainties and questions to ask, copyable as Markdown;
    - **research freshness:** show "running" after a reload, a stale badge after 90 days, optional automatic re-research on new commercial signals;
    - **radar:** show the market range, growth rate and new activity.
-5. **Scheduled feed refresh.** It needs scheduled jobs, which depend on the hosting decision (open question 5).
-6. **Competitor sitemap monitor** (Competitive Intelligence): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work. Needs #5. Open design points:
+6. **Scheduled feed refresh.** It needs scheduled jobs, which depend on the hosting decision (open question 5).
+7. **Competitor sitemap monitor** (Competitive Intelligence): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work. Needs #6. Open design points:
    - the competitor list, stored as a table;
    - how often to fetch;
    - sitemap index and `lastmod` handling;
    - how to show and triage the diffs.
-7. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds. Cheaper now that signal tags and `companies` exist.
-8. **Trend view** built on those events.
-9. **Chat** with citations (currently a stub).
+8. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds. Cheaper now that signal tags and `companies` exist.
+9. **Trend view** built on those events.
+10. **Chat** with citations (currently a stub).
 
 ## Open questions
 

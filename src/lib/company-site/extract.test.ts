@@ -28,6 +28,33 @@ const pages: SitePage[] = [
 const reply = (body: object) => JSON.stringify(body);
 
 describe('parseSiteReply', () => {
+  it('sets families aside, by the model\'s level or the word check, and flags names that may be one', () => {
+    const famPages: SitePage[] = [
+      {
+        url: 'https://www.bonumose.com/',
+        title: 'Bonumose',
+        text: 'Bonumose makes rare sugars and specialty sweeteners. We sell rare sugars to beverage makers. Our probiotics range is growing. Starch-derived sweeteners are in development. Tagatose is our first product.',
+      },
+    ];
+    const result = parseSiteReply(
+      reply({
+        products: [
+          { name: 'Rare sugars', level: 'family', role: 'sells', quote: 'We sell rare sugars to beverage makers.', page: 1 },
+          { name: 'Probiotics', level: 'product', role: 'sells', quote: 'Our probiotics range is growing.', page: 1 },
+          { name: 'Starch-derived sweeteners', level: 'product', role: 'developing', quote: 'Starch-derived sweeteners are in development.', page: 1 },
+          { name: 'Tagatose', level: 'product', role: 'sells', quote: 'Tagatose is our first product.', page: 1 },
+        ],
+      }),
+      famPages,
+      company,
+    );
+    expect(result.families).toEqual(['Rare sugars', 'Probiotics']);
+    expect(result.products.map((p) => [p.name, p.possibleCategory])).toEqual([
+      ['Starch-derived sweeteners', true],
+      ['Tagatose', false],
+    ]);
+  });
+
   it('keeps fields and products whose quotes are on the cited page', () => {
     const result = parseSiteReply(
       reply({
@@ -94,6 +121,7 @@ describe('parseSiteReply', () => {
     expect(parseSiteReply('sorry', pages, company)).toEqual({
       profile: { name: null, description: null, headquarters: null },
       products: [],
+      families: [],
     });
   });
 });

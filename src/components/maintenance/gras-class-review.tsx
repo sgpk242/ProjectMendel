@@ -14,6 +14,8 @@ export type ReviewNotice = {
   classId: string | null;
   confidence: number | null;
   proposed: { name: string; parentId: string; reason: string | null } | null;
+  /** The substance reads like a family of products, not one product. */
+  looksLikeCategory?: boolean;
 };
 
 /** A class in the pickers: `label` is its full path. */
@@ -53,6 +55,7 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
         </a>{' '}
         <span className="font-medium">{notice.substance}</span>
         {notice.notifier ? <span className="text-muted"> · {notice.notifier}</span> : null}
+        {notice.looksLikeCategory ? <CategoryBadge /> : null}
       </p>
       {notice.intendedUse ? <p className="mt-1 text-xs text-muted">{notice.intendedUse}</p> : null}
       <ClassReviewControls
@@ -208,5 +211,17 @@ export function ClassReviewControls({
         </div>
       )}
     </>
+  );
+}
+
+/** Marks a review item whose name reads like a family of products. */
+export function CategoryBadge() {
+  return (
+    <span
+      title="This name reads like a family of products, not one product. Usually best deleted."
+      className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 text-xs text-amber-300"
+    >
+      Looks like a category
+    </span>
   );
 }

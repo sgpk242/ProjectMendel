@@ -241,8 +241,11 @@ The home for competitor tracking.
   (Follow newsroom to confirm), and finds the **products** it sells or is
   developing. A product already in Mendel is linked straight away; a new
   one is added when Groq is at least 70% sure it belongs on the class tree,
-  sent to review on `/maintenance` at 40–70%, and ignored below 40%. When
-  the site names no products, one web search fills in.
+  sent to review on `/maintenance` at 40–70%, and ignored below 40%.
+  Families of products ("probiotics", "fatty acids", "protein
+  ingredients") are never added; they're named in the run's notes. When the
+  site names no specific products, one web search (led by the families it
+  names) reads up to 2 top pages for them.
 - **Company pages:** click a company's name (here, or under Suppliers and
   buyers on a product page) to open its page. It shows the profile (Edit,
   Refresh profile; hand edits are kept), the newsroom (follow, run, latest
@@ -299,7 +302,11 @@ a step with nothing left to do says so.
 - **Review products from company websites** (ongoing): products found by
   Add company or Refresh profile that the model was 40–70% sure belong on
   the class map, or that need a new class. Approve one to add the product
-  and link the company, or delete it.
+  and link the company, or delete it. Items whose names read like a family
+  of products carry a "Looks like a category" badge.
+- **Products that look like categories** (ongoing): products already in
+  Mendel whose names read like a family of products. Delete them, or Keep a
+  real product so it isn't listed again.
 
 1. **Merge duplicate compounds:** reviewed before anything is written.
 2. **Tag compounds** as industrial / pharma.

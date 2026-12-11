@@ -21,6 +21,8 @@ import {
 const groq = vi.hoisted(() => ({
   maxChunksPerRequest: Infinity,
   requests: [] as { requested: number; chunks: number[] }[],
+  /** Extra names returned with the first chunk of each reply. */
+  extra: [] as string[],
 }));
 
 vi.mock('groq-sdk', async (importOriginal) => {
@@ -38,7 +40,10 @@ vi.mock('groq-sdk', async (importOriginal) => {
           if (requested > 8000 || chunks.length > groq.maxChunksPerRequest) {
             throw new actual.APIError(413, { error: { message: 'Request too large' } }, 'Request too large', new Headers());
           }
-          const compounds = chunks.map((i) => ({ name: `compound ${i}`, chunkIndex: i, relevanceScore: 0.5 }));
+          const compounds = [
+            ...chunks.map((i) => ({ name: `compound ${i}`, chunkIndex: i, relevanceScore: 0.5 })),
+            ...groq.extra.map((name) => ({ name, chunkIndex: chunks[0], relevanceScore: 0.5 })),
+          ];
           return { choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ compounds }) } }] };
         },
       },
@@ -112,7 +117,17 @@ describe('extractCompounds', () => {
   beforeEach(() => {
     groq.requests = [];
     groq.maxChunksPerRequest = Infinity;
+    groq.extra = [];
     delete process.env.GROQ_TPM_LIMIT;
+  });
+
+  it('drops families of products the model listed as compounds', async () => {
+    groq.extra = ['fatty acids', 'probiotics', 'palmitic acid'];
+    const text = body(3);
+    const names = (await extractCompounds(text, spans(text), 'scientific_paper', 'T')).compounds.map((c) => c.name);
+    expect(names).toContain('palmitic acid');
+    expect(names).not.toContain('fatty acids');
+    expect(names).not.toContain('probiotics');
   });
 
   it('sizes every request to fit the free-tier limit and covers every chunk', async () => {

@@ -92,6 +92,7 @@ describe('runGrasCheck', () => {
     shortName,
     moleculeClass: moleculeClass as never,
     proposedClass: proposed ? { name: 'Mycelium ingredients', parentId: 'animal_free_proteins', reason: 'No fungal-biomass class' } : null,
+    isFamily: false,
   });
 
   function setup() {

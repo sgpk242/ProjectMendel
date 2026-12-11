@@ -350,6 +350,7 @@ export type Database = {
           research_error: string | null;
           researched_at: string | null;
           classified_at: string | null;
+          category_checked_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -373,6 +374,7 @@ export type Database = {
           research_error?: string | null;
           researched_at?: string | null;
           classified_at?: string | null;
+          category_checked_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -396,6 +398,7 @@ export type Database = {
           research_error?: string | null;
           researched_at?: string | null;
           classified_at?: string | null;
+          category_checked_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -870,6 +873,7 @@ export type Database = {
           proposed_class: Json | null;
           evidence_url: string;
           quote: string | null;
+          reason: 'possible_category' | null;
           created_at: string;
         };
         Insert: {
@@ -886,6 +890,7 @@ export type Database = {
           proposed_class?: Json | null;
           evidence_url: string;
           quote?: string | null;
+          reason?: 'possible_category' | null;
           created_at?: string;
         };
         Update: {
@@ -902,6 +907,7 @@ export type Database = {
           proposed_class?: Json | null;
           evidence_url?: string;
           quote?: string | null;
+          reason?: 'possible_category' | null;
           created_at?: string;
         };
         Relationships: [];

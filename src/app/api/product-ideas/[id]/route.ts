@@ -9,7 +9,9 @@ import type { TablesUpdate } from '@/lib/types/database';
  * PATCH /api/product-ideas/[id] — update a product idea: rating, notes,
  * description, market, molecule class, and the page header. Setting `name`
  * pins it as the header; `name_pinned: false` goes back to the automatic
- * header (the generic name most sources use).
+ * header (the generic name most sources use). `category_checked: true`
+ * records that a name the category check flagged is a real product (Keep on
+ * /maintenance), so the cleanup step stops listing it.
  */
 export async function PATCH(
   request: Request,
@@ -33,7 +35,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { interest_rating, notes, description, market, molecule_class, name, name_pinned } = (body ??
+  const { interest_rating, notes, description, market, molecule_class, name, name_pinned, category_checked } = (body ??
     {}) as Record<string, unknown>;
 
   const updates: TablesUpdate<'product_ideas'> = {};
@@ -97,6 +99,13 @@ export async function PATCH(
       return NextResponse.json({ error: 'name_pinned can only be set to false' }, { status: 400 });
     }
     updates.product_name_pinned = false;
+  }
+
+  if (category_checked !== undefined) {
+    if (category_checked !== true) {
+      return NextResponse.json({ error: 'category_checked can only be set to true' }, { status: 400 });
+    }
+    updates.category_checked_at = new Date().toISOString();
   }
 
   if (Object.keys(updates).length === 0) {

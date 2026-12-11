@@ -1,5 +1,6 @@
 import Groq, { APIConnectionTimeoutError, APIError } from 'groq-sdk';
 
+import { categoryCheck } from '@/lib/product-classes/category-check';
 import {
   APPLICATION_CATEGORIES,
   COMPANY_ROLES,
@@ -129,6 +130,7 @@ Rules:
 - Ignore end matter and page furniture: reference/bibliography lists and the titles of cited works, "About {Company}" boilerplate, forward-looking-statement disclaimers, contact details, navigation menus, related-article links, ads and subscription prompts.
 - Only include compounds or products that could realistically be produced through biological manufacturing (fermentation, precision fermentation, enzymatic synthesis, metabolic engineering, cell culture, etc.). List every one discussed; do not cap the count.
 - "name": the full common name of the generic compound, never an abbreviation (e.g. "rebaudioside M", not "Reb M"; "2'-fucosyllactose", not "2'-FL"). For a branded or trade-name product, use the underlying compound or ingredient as the name and put the brand in aliases. If no underlying compound is identifiable (e.g. a proprietary blend), use the product name.
+- Each entry is ONE specific product: one substance, strain, protein or enzyme, or one defined commercial ingredient. Never a family of products ("fatty acids", "fatty alcohols", "probiotics", "prebiotics", "synbiotics", "enzymes", "protein ingredients", "HMOs"): when the text names specific members, list those; when it names only the family, leave it out.
 - "aliases": abbreviations and other generic names the text uses for it (not brands). Empty array if none.
 - "brands": brand or trade names the text uses for it (e.g. "Sweelin", "Reb M Pure"). Empty array if none.
 - "description": what it is and why it matters for biomanufacturing, in one sentence.
@@ -277,7 +279,8 @@ async function extractFromBatch(
         applications: parseApplications(c.applications),
       };
     })
-    .filter((c) => c.name.length > 0);
+    // A family of products ("fatty acids", "probiotics") is never a product.
+    .filter((c) => c.name.length > 0 && categoryCheck(c.name) !== 'category');
 }
 
 /**

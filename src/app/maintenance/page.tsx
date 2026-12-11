@@ -4,6 +4,7 @@ import {
   CompanyProductReview,
   type CompanyProductReviewItem,
 } from '@/components/maintenance/company-product-review';
+import { CategoryCleanup, type CategoryCandidate } from '@/components/maintenance/category-cleanup';
 import { CompoundMergeReview } from '@/components/maintenance/compound-merge-review';
 import { GrasClassReview, type ReviewNotice } from '@/components/maintenance/gras-class-review';
 import { MarketTagRunner } from '@/components/maintenance/market-tag-runner';
@@ -14,7 +15,9 @@ import { ResearchRunner } from '@/components/maintenance/research-runner';
 import { buildMergePlan } from '@/lib/compound-merge';
 import { PageShell } from '@/components/ui/page-shell';
 import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
+import { categoryCheck } from '@/lib/product-classes/category-check';
 import { loadClassMap } from '@/lib/product-classes/store';
+import { loadAll } from '@/lib/supabase/load-all';
 import { QueryError, isMissingSchemaError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
 
@@ -54,8 +57,10 @@ export default async function MaintenancePage() {
   // Product class map (025): the GRAS review queue and the products backfill.
   let classes: { notices: ReviewNotice[]; options: { id: string; label: string }[]; rootId: string; pending: number } | null = null;
   let classSchemaError: string | null = null;
+  let classMap: Awaited<ReturnType<typeof loadClassMap>>['map'] | undefined;
   try {
     const { map } = await loadClassMap(supabase);
+    classMap = map;
     const [{ data: pendingNotices, error: noticeError }, { count: pendingProducts, error: countError }] = await Promise.all([
       supabase
         .from('gras_notices')
@@ -82,6 +87,7 @@ export default async function MaintenancePage() {
         classId: n.class_id,
         confidence: n.class_confidence,
         proposed: (n.proposed_class ?? null) as ReviewNotice['proposed'],
+        looksLikeCategory: categoryCheck(n.substance, map) !== null,
       })),
     };
   } catch (err) {
@@ -95,7 +101,7 @@ export default async function MaintenancePage() {
   {
     const { data, error } = await supabase
       .from('company_product_reviews')
-      .select('id, company_id, product_name, aliases, brands, role, evidence_url, quote, class_id, class_confidence, proposed_class')
+      .select('id, company_id, product_name, aliases, brands, role, evidence_url, quote, class_id, class_confidence, proposed_class, reason')
       .order('created_at', { ascending: false });
     if (error) {
       if (!isMissingSchemaError(error)) throw new QueryError(error);
@@ -118,8 +124,33 @@ export default async function MaintenancePage() {
         classId: r.class_id,
         confidence: r.class_confidence,
         proposed: (r.proposed_class ?? null) as CompanyProductReviewItem['proposed'],
+        looksLikeCategory: r.reason === 'possible_category' || categoryCheck(r.product_name, classMap) !== null,
       }));
     }
+  }
+
+  // Products whose name reads like a family of products (028): not de-listed,
+  // and not kept by hand.
+  let categoryCandidates: CategoryCandidate[] | null = null;
+  let categoryError: string | null = null;
+  try {
+    const rows = await loadAll((from, to) =>
+      supabase
+        .from('product_ideas')
+        .select('id, name, interest_rating')
+        .is('category_checked_at', null)
+        .or('interest_rating.is.null,interest_rating.gte.1')
+        .order('name')
+        .range(from, to),
+    );
+    categoryCandidates = rows.flatMap((p) => {
+      const verdict = categoryCheck(p.name, classMap);
+      return verdict ? [{ id: p.id, name: p.name, verdict, rated: (p.interest_rating ?? 0) >= 1 }] : [];
+    });
+    categoryCandidates.sort((a, b) => (a.verdict === b.verdict ? 0 : a.verdict === 'category' ? -1 : 1));
+  } catch (err) {
+    if (!(err instanceof QueryError) || !isMissingSchemaError(err)) throw err;
+    categoryError = err.message;
   }
 
   return (
@@ -163,6 +194,23 @@ export default async function MaintenancePage() {
             <CompanyProductReview items={companyReviews} classes={classes.options} rootId={classes.rootId} />
           ) : (
             <SchemaBehindNotice message={companyReviewError ?? classSchemaError ?? ''} />
+          )}
+        </div>
+      </section>
+
+      <section id="category-cleanup" className="mt-6 rounded-lg border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold tracking-tight">Products that look like categories</h2>
+        <p className="mt-1 text-sm text-muted">
+          Names that read like a family of products (&ldquo;fatty acids&rdquo;, &ldquo;probiotics&rdquo;,
+          &ldquo;protein ingredients&rdquo;) rather than one product. New ones are no longer added from
+          sources, GRAS notices or company websites; this clears out the ones already here. Delete removes
+          the product and everything linked to it; Keep marks it as a real product so it isn&apos;t listed again.
+        </p>
+        <div className="mt-4">
+          {categoryCandidates ? (
+            <CategoryCleanup items={categoryCandidates} />
+          ) : (
+            <SchemaBehindNotice message={categoryError ?? ''} />
           )}
         </div>
       </section>

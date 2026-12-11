@@ -4,7 +4,7 @@ import Link from 'next/link';
 
 import { COMPANY_ROLE_LABELS } from '@/lib/constants';
 
-import { ClassReviewControls, type ReviewClassOption, type ReviewNotice } from './gras-class-review';
+import { CategoryBadge, ClassReviewControls, type ReviewClassOption, type ReviewNotice } from './gras-class-review';
 
 export type CompanyProductReviewItem = {
   id: string;
@@ -18,6 +18,8 @@ export type CompanyProductReviewItem = {
   classId: string | null;
   confidence: number | null;
   proposed: ReviewNotice['proposed'];
+  /** The name reads like a family of products ("probiotics"), not one product. */
+  looksLikeCategory: boolean;
 };
 
 /**
@@ -50,6 +52,7 @@ export function CompanyProductReview({
                 {item.companyName}
               </Link>
             </span>
+            {item.looksLikeCategory ? <CategoryBadge /> : null}
           </p>
           <p className="mt-1 text-xs text-muted">
             {item.quote ? <>“{item.quote}” </> : null}

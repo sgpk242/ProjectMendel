@@ -18,7 +18,7 @@ const site: Record<string, ReadPage> = {
   'https://www.bonumose.com/': {
     url: 'https://www.bonumose.com/',
     title: 'Home | Bonumose',
-    text: 'Bonumose makes rare sugars from starch using enzymes. Our first product is tagatose, sold as Tagatesse. Allulose is in development at pilot scale. We also make kojibiose for research. Our enzymes are made in-house.',
+    text: 'Bonumose makes rare sugars from starch using enzymes. Our first product is tagatose, sold as Tagatesse. Allulose is in development at pilot scale. We also make kojibiose for research. Our enzymes are made in-house. Starch sugars are made at pilot scale.',
     links: [
       { text: 'About', url: '/about' },
       { text: 'Careers', url: '/careers' },
@@ -50,6 +50,7 @@ const cls = (classId: string | null, confidence: number, proposed = false): Clas
   shortName: null,
   moleculeClass: null,
   proposedClass: proposed ? { name: 'Research sugars', parentId: 'life_science_tools', reason: null } : null,
+  isFamily: false,
 });
 
 function setup(company: Partial<Row> = {}) {
@@ -109,7 +110,7 @@ describe('runCompanyProfile', () => {
 
     // Homepage + About (Careers skipped).
     expect(deps.readPage.mock.calls.map((c) => c[0])).toEqual(['https://www.bonumose.com/', 'https://www.bonumose.com/about']);
-    expect(outcome).toMatchObject({ pagesRead: 2, linkedExisting: 1, added: 1, needReview: 1, ignored: 1, searched: false });
+    expect(outcome).toMatchObject({ pagesRead: 2, linkedExisting: 1, added: 1, needReview: 1, ignored: 0, families: ['Enzymes'], searched: false });
 
     const company = tables.companies[0];
     expect(company).toMatchObject({
@@ -121,10 +122,11 @@ describe('runCompanyProfile', () => {
       profiled_at: '2026-12-11T12:00:00.000Z',
       suggested_newsroom_url: 'https://www.bonumose.com/news',
     });
-    expect(company.profile_notes).toContain('1 already in Mendel, 1 added, 1 for review on Maintenance, 1 not on the class tree');
+    expect(company.profile_notes).toContain('1 already in Mendel, 1 added, 1 for review on Maintenance');
+    expect(company.profile_notes).toContain('Skipped 1 family of products (Enzymes).');
 
     // Allulose matched the existing product by CID: linked as developer, not classified.
-    // Tagatose added (0.92) with its class; Kojibiose (proposed class) to review; Enzymes ignored.
+    // Tagatose added (0.92) with its class; Kojibiose (proposed class) to review; Enzymes skipped as a family.
     const tagatose = tables.product_ideas.find((p) => p.name === 'Tagatose');
     expect(tagatose).toBeDefined();
     expect(tables.product_companies.map((l) => [l.product_idea_id, l.role, l.found_by])).toEqual([
@@ -138,7 +140,7 @@ describe('runCompanyProfile', () => {
     expect(tables.company_product_reviews).toEqual([
       expect.objectContaining({ product_name: 'Kojibiose', class_id: 'rare_sugars_polyols', evidence_url: 'https://www.bonumose.com/' }),
     ]);
-    expect(deps.classify.mock.calls[0][0].map((i: { name: string }) => i.name)).toEqual(['Tagatose', 'Kojibiose', 'Enzymes']);
+    expect(deps.classify.mock.calls[0][0].map((i: { name: string }) => i.name)).toEqual(['Tagatose', 'Kojibiose']);
   });
 
   it('never replaces fields edited by hand, or a name that was typed', async () => {
@@ -177,6 +179,58 @@ describe('runCompanyProfile', () => {
     expect(outcome).toMatchObject({ searched: true, added: 1, pagesRead: 3 });
   });
 
+  it('skips families and searches for products led by their names', async () => {
+    const { tables, deps, supabase } = setup();
+    deps.complete
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          name: { value: 'Bonumose' },
+          products: [
+            { name: 'Rare sugars', level: 'family', role: 'sells', quote: 'Bonumose makes rare sugars from starch using enzymes.', page: 1 },
+            { name: 'Enzymes', level: 'product', role: 'sells', quote: 'Our enzymes are made in-house.', page: 1 },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(JSON.stringify({ products: [] }));
+    deps.search.mockResolvedValueOnce([
+      { url: 'https://www.bonumose.com/products', title: 'Products', content: `Bonumose rare sugar products. ${'More text. '.repeat(60)}` },
+    ] as never);
+    const outcome = await runCompanyProfile(supabase, user, 'c1', deps);
+    expect(deps.search).toHaveBeenCalledWith('Bonumose Rare sugars Enzymes products');
+    expect(outcome).toMatchObject({ searched: true, added: 0, needReview: 0, families: ['Rare sugars', 'Enzymes'] });
+    expect(tables.company_product_reviews).toEqual([]);
+    expect(tables.companies[0].profile_notes).toContain('Skipped 2 families of products (Rare sugars, Enzymes).');
+  });
+
+  it('sends a name that may be a family to review even when the tree is sure, and skips what the tree calls a family', async () => {
+    const { tables, deps, supabase } = setup();
+    deps.complete.mockResolvedValueOnce(
+      JSON.stringify({
+        name: { value: 'Bonumose' },
+        products: [
+          { name: 'Tagatose', role: 'sells', quote: 'Our first product is tagatose, sold as Tagatesse.', page: 1 },
+          { name: 'Kojibiose', role: 'sells', quote: 'We also make kojibiose for research.', page: 1 },
+          { name: 'Starch sugars', role: 'sells', quote: 'Starch sugars are made at pilot scale.', page: 1 },
+        ],
+      }),
+    );
+    deps.classify.mockImplementationOnce(async (items: { key: string; name: string }[]) => {
+      const byName: Record<string, ClassResult> = {
+        Tagatose: cls('rare_sugars_polyols', 0.92),
+        Kojibiose: { ...cls('rare_sugars_polyols', 0.9), isFamily: true },
+        'Starch sugars': cls('rare_sugars_polyols', 0.9),
+      };
+      return new Map(items.map((i) => [i.key, byName[i.name]]));
+    });
+    const outcome = await runCompanyProfile(supabase, user, 'c1', deps);
+    expect(outcome).toMatchObject({ added: 1, needReview: 1, families: ['Kojibiose'] });
+    expect(tables.company_product_reviews).toEqual([
+      expect.objectContaining({ product_name: 'Starch sugars', reason: 'possible_category' }),
+    ]);
+    expect(tables.product_ideas.map((p) => p.name)).toContain('Tagatose');
+    expect(tables.product_ideas.map((p) => p.name)).not.toContain('Kojibiose');
+  });
+
   it('records a failure instead of throwing', async () => {
     const { tables, deps, supabase } = setup({ website: 'https://down.example/' });
     expect(await runCompanyProfile(supabase, user, 'c1', deps)).toBeNull();
@@ -194,8 +248,24 @@ describe('runCompanyProfile', () => {
 describe('profileNotes', () => {
   it('says when nothing was found', () => {
     expect(
-      profileNotes({ pagesRead: 1, searched: true, linkedExisting: 0, added: 0, needReview: 0, ignored: 0, fields: [], errors: [] }),
+      profileNotes({ pagesRead: 1, searched: true, linkedExisting: 0, added: 0, needReview: 0, ignored: 0, families: [], fields: [], errors: [] }),
     ).toBe('Read 1 page (plus a web search). No products found.');
+  });
+
+  it('names the families it skipped', () => {
+    const notes = profileNotes({
+      pagesRead: 3,
+      searched: true,
+      linkedExisting: 0,
+      added: 0,
+      needReview: 0,
+      ignored: 0,
+      families: ['probiotics', 'synbiotics'],
+      fields: [],
+      errors: [],
+    });
+    expect(notes).toContain('No specific products found.');
+    expect(notes).toContain('Skipped 2 families of products (probiotics, synbiotics).');
   });
 });
 
