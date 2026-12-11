@@ -132,7 +132,7 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
 - **GRAS notices show when they were last checked** (029): a line above "Check GRAS notices" on Competitive Intelligence gives the time of the last check ("Dec 11, 3:42 PM (2 h ago)") and its result, or the error if it failed; "Never checked" before the first. Stored per user in `gras_checks`, since a check that finds nothing new writes no notice.
 ## Next
 
-Reprioritized with you on 2026-12-10. Work top to bottom.
+Reprioritized with you on 2026-12-10; thesis work tabled on 2026-12-11. Work top to bottom.
 
 1. **Company newsrooms: live check (yours).** Unfollow Tate & Lyle and ADM, then follow them again (earlier runs marked their posts as seen, and following again starts a fresh first read):
    - Tate & Lyle: `https://www.tateandlyle.com/articles/all` (all news) or `https://www.tateandlyle.com/articles/4` (press releases only);
@@ -144,30 +144,30 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - nothing from navigation or category pages gets in.
 
    Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #5 exists.
-2. **GRAS notices, class map and category cleanup: live checks passed** (you, 2026-12-11): products classified, GRAS check run, category cleanup done.
-   Then a **patent scraper** (added 2026-12-11): new patent filings by tracked companies and on tracked products. Settle first:
-   - the source: Google Patents, USPTO or EPO;
-   - matching to companies (assignee) and products (aliases);
-   - where it lives (Competitive Intelligence).
-3. **Add company: finish the live check (yours).** Companies were added on 2026-12-11, but Groq's token limit ran out before the profiles could be checked. Once tokens reset, click **Refresh profile** on one or two and look for errors in the Last run line. Add 2–3 companies you don't have yet, e.g. one ingredient maker with a product catalogue and one startup with a pipeline page. Check that the description and headquarters are right and sourced, that the products found are real products of theirs (not categories or other companies' products), and where they landed (added, review on `/maintenance`, ignored per the run's "Last run" line). Send any company whose products come out empty or wrong, with its URL.
-4. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
-   - **link theses to products**, and "New thesis about this product";
-   - **watch a product:** one click creates a Commercial feed query for its names;
+2. **Add company: finish the live check (yours).** Companies were added on 2026-12-11, but Groq's token limit ran out before the profiles could be checked. Once tokens reset, click **Refresh profile** on one or two and look for errors in the Last run line. Add 2–3 companies you don't have yet, e.g. one ingredient maker with a product catalogue and one startup with a pipeline page. Check that the description and headquarters are right and sourced, that the products found are real products of theirs (not categories or other companies' products), and where they landed (added, review on `/maintenance`, ignored per the run's "Last run" line). Send any company whose products come out empty or wrong, with its URL.
+3. **Product page follow-ups** (from the 2026-12-08 review). Quick win first:
+   - **watch a product:** one click creates a Commercial feed query for its names.
 
    Then:
-   - **company pages, remaining:** notes on a company (the page itself is done);
+   - **company notes:** a notes field on company pages (the page itself is done);
    - **expert brief:** facts, uncertainties and questions to ask, copyable as Markdown;
    - **research freshness:** show "running" after a reload, a stale badge after 90 days, optional automatic re-research on new commercial signals;
    - **radar:** show the market range, growth rate and new activity.
-5. **Scheduled feed refresh.** It needs scheduled jobs, which depend on the hosting decision (open question 5).
+4. **Patent scraper** (Competitive Intelligence): new patent filings by tracked companies and on tracked products. Settle first:
+   - the source: Google Patents, USPTO or EPO;
+   - matching to companies (assignee) and products (aliases);
+   - how often it runs (on a button, like GRAS, until #5 exists).
+5. **Scheduled refresh** of feed queries, newsrooms and GRAS. It needs scheduled jobs, which depend on the hosting decision (open question 5).
 6. **Competitor sitemap monitor** (Competitive Intelligence): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work. Needs #5. Open design points:
-   - the competitor list, stored as a table;
+   - the competitor list (followed companies are the obvious start);
    - how often to fetch;
    - sitemap index and `lastmod` handling;
    - how to show and triage the diffs.
 7. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds. Cheaper now that signal tags and `companies` exist.
 8. **Trend view** built on those events.
 9. **Chat** with citations (currently a stub).
+
+**Tabled (2026-12-11):** thesis development, including linking theses to products and "New thesis about this product". `/theses` keeps working as it is.
 
 ## Open questions
 
