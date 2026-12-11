@@ -45,11 +45,61 @@ export function GrasClassReview({
 }
 
 function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes: ReviewClassOption[]; rootId: string }) {
+  return (
+    <li className="rounded-md border border-border/60 p-3">
+      <p className="text-sm">
+        <a href={grasNoticeUrl(notice.grn)} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+          GRN {notice.grn}
+        </a>{' '}
+        <span className="font-medium">{notice.substance}</span>
+        {notice.notifier ? <span className="text-muted"> · {notice.notifier}</span> : null}
+      </p>
+      {notice.intendedUse ? <p className="mt-1 text-xs text-muted">{notice.intendedUse}</p> : null}
+      <ClassReviewControls
+        endpoint={`/api/gras/${notice.grn}/review`}
+        classes={classes}
+        rootId={rootId}
+        classId={notice.classId}
+        confidence={notice.confidence}
+        proposed={notice.proposed}
+        deleteTitle="Stop tracking this notice. A later GRAS check may pick it up again."
+        approved={(data) =>
+          `Approved in ${data.className}: ${data.match === 'company' ? 'recorded on your company' : 'company and product added'}.`
+        }
+      />
+    </li>
+  );
+}
+
+/**
+ * The model's closest class (and any class it proposed), then the actions:
+ * approve in a class, add a class and approve, or delete. Posts
+ * `{ action, classId | newClass }` to `endpoint`.
+ */
+export function ClassReviewControls({
+  endpoint,
+  classes,
+  rootId,
+  classId: suggestedClassId,
+  confidence,
+  proposed,
+  deleteTitle,
+  approved,
+}: {
+  endpoint: string;
+  classes: ReviewClassOption[];
+  rootId: string;
+  classId: string | null;
+  confidence: number | null;
+  proposed: ReviewNotice['proposed'];
+  deleteTitle: string;
+  approved: (data: { match?: string; className?: string | null }) => string;
+}) {
   const router = useRouter();
   const label = (id: string | null) => classes.find((c) => c.id === id)?.label ?? id;
-  const [classId, setClassId] = useState(notice.classId ?? classes[0]?.id ?? '');
-  const [newName, setNewName] = useState(notice.proposed?.name ?? '');
-  const [parentId, setParentId] = useState(notice.proposed?.parentId ?? notice.classId ?? rootId);
+  const [classId, setClassId] = useState(suggestedClassId ?? classes[0]?.id ?? '');
+  const [newName, setNewName] = useState(proposed?.name ?? '');
+  const [parentId, setParentId] = useState(proposed?.parentId ?? suggestedClassId ?? rootId);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +108,7 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/gras/${notice.grn}/review`, {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -67,9 +117,7 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
       if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
       setResult(
         data.className
-          ? `Approved in ${data.className}: ${
-              data.match === 'company' ? 'recorded on your company' : 'company and product added'
-            }.${data.errors?.length ? ` (${data.errors.join('; ')})` : ''}`
+          ? `${approved(data)}${data.errors?.length ? ` (${data.errors.join('; ')})` : ''}`
           : 'Deleted: no longer tracked.',
       );
       router.refresh();
@@ -83,37 +131,28 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
   const button = 'rounded border border-border px-2 py-1 text-sm hover:text-foreground disabled:opacity-50';
 
   return (
-    <li className="rounded-md border border-border/60 p-3">
-      <p className="text-sm">
-        <a href={grasNoticeUrl(notice.grn)} target="_blank" rel="noreferrer" className="text-accent hover:underline">
-          GRN {notice.grn}
-        </a>{' '}
-        <span className="font-medium">{notice.substance}</span>
-        {notice.notifier ? <span className="text-muted"> · {notice.notifier}</span> : null}
-      </p>
-      {notice.intendedUse ? <p className="mt-1 text-xs text-muted">{notice.intendedUse}</p> : null}
+    <>
       <p className="mt-2 text-xs text-muted">
         Model&apos;s closest class:{' '}
-        {notice.classId ? (
+        {suggestedClassId ? (
           <>
-            <Link href={`/product-class-tree#${notice.classId}`} className="text-foreground hover:underline">
-              {label(notice.classId)}
+            <Link href={`/product-class-tree#${suggestedClassId}`} className="text-foreground hover:underline">
+              {label(suggestedClassId)}
             </Link>{' '}
-            ({Math.round((notice.confidence ?? 0) * 100)}% sure it belongs on the tree)
+            ({Math.round((confidence ?? 0) * 100)}% sure it belongs on the tree)
           </>
         ) : (
           'none'
         )}
-        {notice.proposed ? (
+        {proposed ? (
           <>
             {' '}
-            · proposed new class <span className="text-foreground">“{notice.proposed.name}”</span> under{' '}
-            {notice.proposed.parentId === rootId ? 'the root' : label(notice.proposed.parentId)}
-            {notice.proposed.reason ? ` (${notice.proposed.reason})` : ''}
+            · proposed new class <span className="text-foreground">“{proposed.name}”</span> under{' '}
+            {proposed.parentId === rootId ? 'the root' : label(proposed.parentId)}
+            {proposed.reason ? ` (${proposed.reason})` : ''}
           </>
         ) : null}
       </p>
-
       {result ? (
         <p className="mt-2 text-sm text-accent">{result}</p>
       ) : (
@@ -134,7 +173,7 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
               className={`${button} text-muted`}
               disabled={busy}
               onClick={() => send({ action: 'dismiss' })}
-              title="Stop tracking this notice. A later GRAS check may pick it up again."
+              title={deleteTitle}
             >
               Delete
             </button>
@@ -168,6 +207,6 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
           {error ? <p className="text-sm text-red-300">{error}</p> : null}
         </div>
       )}
-    </li>
+    </>
   );
 }

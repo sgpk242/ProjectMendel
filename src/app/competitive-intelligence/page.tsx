@@ -1,5 +1,6 @@
 import Link from 'next/link';
 
+import { AddCompanyForm } from '@/components/competitive/add-company-form';
 import { CompanyDirectory } from '@/components/competitive/company-directory';
 import { GrasNotices, type GrasNoticeRow } from '@/components/competitive/gras-notices';
 import { loadGrasNotices } from '@/lib/gras/load';
@@ -90,9 +91,11 @@ export default async function CompetitiveIntelligencePage() {
 
       <h2 className="mt-8 text-base font-semibold tracking-tight text-muted">Companies</h2>
       <p className="mt-1 text-sm text-muted">
-        Suppliers, buyers and developers of your products, found in ingested sources and by market research.
-        Follow a company&apos;s newsroom to bring its new posts into the Sources Feed.
+        Suppliers, buyers and developers of your products, found in ingested sources and by market research,
+        or added here from their homepage. Follow a company&apos;s newsroom to bring its new posts into the
+        Sources Feed.
       </p>
+      <AddCompanyForm />
       {schemaError ? <SchemaBehindNotice message={schemaError} /> : <CompanyDirectory companies={companies} />}
 
       <h2 className="mt-10 text-base font-semibold tracking-tight text-muted">GRAS notices</h2>

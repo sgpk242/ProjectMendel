@@ -1,5 +1,5 @@
 import type { ClassResult } from '@/lib/product-classes/classify';
-import { CLASS_CONFIDENCE_THRESHOLD, CLASS_REVIEW_THRESHOLD } from '@/lib/product-classes/tree';
+import { decideByTree } from '@/lib/product-classes/decide';
 
 /**
  * What a new GRAS notice does in Mendel:
@@ -29,13 +29,10 @@ export function decideNotice(
 ): GrasDecision {
   const productName = cls?.shortName || notice.substance;
   if (knownCompanyId) return { action: 'company', productName };
-  if (!cls) return { action: 'retry', productName: null };
-  const onMap = cls.classIds.length > 0 || cls.proposedClass;
-  if (!onMap || cls.confidence < CLASS_REVIEW_THRESHOLD) return { action: 'ignore', productName: null };
-  if (cls.confidence >= CLASS_CONFIDENCE_THRESHOLD && cls.classIds.length > 0 && !cls.proposedClass && notice.notifierName) {
-    return { action: 'add', productName };
-  }
-  return { action: 'review', productName: null };
+  const decision = decideByTree(cls);
+  // A notice with no notifier name can't add a company: a human decides.
+  if (decision === 'add') return notice.notifierName ? { action: 'add', productName } : { action: 'review', productName: null };
+  return { action: decision, productName: null };
 }
 
 /** "GRAS notice GRN 1375 (pending): intended for use as an ingredient in …" for the developer link. */

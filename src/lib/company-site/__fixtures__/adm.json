@@ -1,0 +1,711 @@
+{
+"homepage": "https://www.adm.com/",
+"title": "Human, Pet and Animal Nutrition Company | ADM",
+"siteName": null,
+"links": [
+{
+"text": "Jump To Header",
+"url": "#adm-header"
+},
+{
+"text": "Jump To Main Content",
+"url": "#adm-main"
+},
+{
+"text": "Jump To Footer",
+"url": "#adm-footer"
+},
+{
+"text": "Contact Us",
+"url": "/en-us/contact-us/"
+},
+{
+"text": "Customer Login",
+"url": "https://www.e-adm.com/"
+},
+{
+"text": "Procurement",
+"url": "/en-us/procurement/"
+},
+{
+"text": "Investors",
+"url": "https://investors.adm.com/"
+},
+{
+"text": "",
+"url": "/en-us/"
+},
+{
+"text": "About ADM",
+"url": "/en-us/about-adm/"
+},
+{
+"text": "News",
+"url": "/en-us/news/"
+},
+{
+"text": "Leadership",
+"url": "/en-us/about-adm/our-company/leadership/"
+},
+{
+"text": "History",
+"url": "/en-us/about-adm/our-company/history/"
+},
+{
+"text": "ADM Cares",
+"url": "/en-us/about-adm/adm-cares/"
+},
+{
+"text": "Awards & Recognition",
+"url": "/en-us/about-adm/our-company/awards-recognition/"
+},
+{
+"text": "Global Sourcing",
+"url": "/en-us/about-adm/global-sourcing/"
+},
+{
+"text": "Learn More",
+"url": "/en-us/sustainability/"
+},
+{
+"text": "Sustainability",
+"url": "/en-us/sustainability/"
+},
+{
+"text": "Enriching Lives",
+"url": "/en-us/sustainability/enriching-lives/"
+},
+{
+"text": "Human Rights",
+"url": "/en-us/sustainability/enriching-lives/human-rights/"
+},
+{
+"text": "Transforming Supply Chains",
+"url": "/en-us/sustainability/transforming-supply-chains/"
+},
+{
+"text": "Regenerative Agriculture",
+"url": "/en-us/sustainability/transforming-supply-chains/regenerative-agriculture/"
+},
+{
+"text": "No-Deforestation, No-Conversion",
+"url": "/en-us/sustainability/transforming-supply-chains/no-deforestation-no-conversion/"
+},
+{
+"text": "Protecting Nature",
+"url": "/en-us/sustainability/protect-nature/"
+},
+{
+"text": "Sustainability Policies & Reports",
+"url": "/en-us/sustainability/sustainability-reports/"
+},
+{
+"text": "Grievances",
+"url": "/en-us/sustainability/sustainability-reports/grievances/"
+},
+{
+"text": "Managing Supplier Non-Compliance Procedure",
+"url": "/en-us/sustainability/sustainability-reports/managing-supplier-non-compliance-procedure/"
+},
+{
+"text": "Download Report",
+"url": "/vfcf03321/globalassets/sustainability/sustainability-reports/pdfs/archer_daniels_2025_corporate_sustainability_report.pdf"
+},
+{
+"text": "Products & Services",
+"url": "/en-us/products-services/"
+},
+{
+"text": "Human Nutrition",
+"url": "/en-us/products-services/human-nutrition/"
+},
+{
+"text": "Products",
+"url": "/en-us/products-services/human-nutrition/products/"
+},
+{
+"text": "Acidulants",
+"url": "/en-us/products-services/human-nutrition/products/acidulants/"
+},
+{
+"text": "Alternative Proteins",
+"url": "/en-us/products-services/human-nutrition/products/plant-proteins/"
+},
+{
+"text": "Beans, Pulses & Seeds",
+"url": "/en-us/products-services/human-nutrition/products/beans-pulses-seeds/"
+},
+{
+"text": "Botanicals",
+"url": "/en-us/products-services/human-nutrition/products/botanicals/"
+},
+{
+"text": "Colors",
+"url": "/en-us/products-services/human-nutrition/products/colors/"
+},
+{
+"text": "Edible Oils",
+"url": "/en-us/products-services/human-nutrition/products/edible-specialty-oils/"
+},
+{
+"text": "Flavors",
+"url": "/en-us/products-services/human-nutrition/products/flavors/"
+},
+{
+"text": "Flours & Grains",
+"url": "/en-us/products-services/human-nutrition/products/flours-grains/"
+},
+{
+"text": "Food Bases & Marinades",
+"url": "/en-us/products-services/human-nutrition/products/systems/food-bases-preparations/"
+},
+{
+"text": "Microbiome Solutions",
+"url": "/en-us/products-services/human-nutrition/products/microbiome-solutions/"
+},
+{
+"text": "Peanuts",
+"url": "/en-us/products-services/human-nutrition/products/peanuts/"
+},
+{
+"text": "Specialty Health Solutions",
+"url": "/en-us/products-services/human-nutrition/products/specialty-health-solutions/"
+},
+{
+"text": "Starches",
+"url": "/en-us/products-services/human-nutrition/products/starches/"
+},
+{
+"text": "Sweeteners",
+"url": "/en-us/products-services/human-nutrition/products/sweeteners/"
+},
+{
+"text": "Texturants",
+"url": "/en-us/products-services/human-nutrition/products/texturants/"
+},
+{
+"text": "Systems",
+"url": "/en-us/products-services/human-nutrition/products/systems/"
+},
+{
+"text": "Categories",
+"url": "/en-us/products-services/human-nutrition/categories/"
+},
+{
+"text": "Dairy & Dairy Alternatives",
+"url": "/en-us/products-services/human-nutrition/categories/dairy/"
+},
+{
+"text": "Confectionery",
+"url": "/en-us/products-services/human-nutrition/categories/confectionery/"
+},
+{
+"text": "Bakery",
+"url": "/en-us/products-services/human-nutrition/categories/bakery/"
+},
+{
+"text": "Beverages",
+"url": "/en-us/products-services/human-nutrition/categories/beverages/"
+},
+{
+"text": "Dietary Supplements",
+"url": "/en-us/products-services/human-nutrition/categories/dietary-supplements/"
+},
+{
+"text": "Pharmaceuticals",
+"url": "/en-us/products-services/human-nutrition/categories/pharmaceuticals/"
+},
+{
+"text": "Savory",
+"url": "/en-us/products-services/human-nutrition/categories/savory/"
+},
+{
+"text": "Specialized Nutrition",
+"url": "/en-us/products-services/human-nutrition/categories/specialized-nutrition/"
+},
+{
+"text": "Animal Nutrition",
+"url": "/en-us/products-services/animal-nutrition/"
+},
+{
+"text": "Products",
+"url": "/en-us/products-services/animal-nutrition/solutions/"
+},
+{
+"text": "Complete Feed",
+"url": "/en-us/products-services/animal-nutrition/solutions/complete-feed/"
+},
+{
+"text": "Feed Additives & Ingredients",
+"url": "/en-us/products-services/animal-nutrition/solutions/feed-additives-ingredients/"
+},
+{
+"text": "Macro Ingredients",
+"url": "/en-us/products-services/animal-nutrition/solutions/macro-ingredients/"
+},
+{
+"text": "Services",
+"url": "/en-us/products-services/animal-nutrition/solutions/services/"
+},
+{
+"text": "Species",
+"url": "/en-us/products-services/animal-nutrition/species/"
+},
+{
+"text": "Aquaculture",
+"url": "/en-us/products-services/animal-nutrition/species/aquaculture/"
+},
+{
+"text": "Equine",
+"url": "/en-us/products-services/animal-nutrition/species/equine/"
+},
+{
+"text": "Poultry",
+"url": "/en-us/products-services/animal-nutrition/species/poultry/"
+},
+{
+"text": "Ruminant",
+"url": "/en-us/products-services/animal-nutrition/species/ruminant/"
+},
+{
+"text": "Swine",
+"url": "/en-us/products-services/animal-nutrition/species/swine/"
+},
+{
+"text": "Other Species",
+"url": "/en-us/products-services/animal-nutrition/species/other-species/"
+},
+{
+"text": "Global Presence",
+"url": "/en-us/products-services/animal-nutrition/global-presence/"
+},
+{
+"text": "Pet Nutrition",
+"url": "/en-us/products-services/pet-nutrition/"
+},
+{
+"text": "Products",
+"url": "/en-us/products-services/pet-nutrition/products/"
+},
+{
+"text": "Nutrition & Functionality",
+"url": "/en-us/products-services/pet-nutrition/products/pet-nutrition--functionality/"
+},
+{
+"text": "Flavor, Aroma, and Colors",
+"url": "/en-us/products-services/pet-nutrition/products/pet-flavor-aroma-and-colors/"
+},
+{
+"text": "Food Premix",
+"url": "/en-us/products-services/pet-nutrition/products/pet-food-premix/"
+},
+{
+"text": "Categories",
+"url": "/en-us/products-services/pet-nutrition/categories/"
+},
+{
+"text": "Food",
+"url": "/en-us/products-services/pet-nutrition/categories/pet-food/"
+},
+{
+"text": "Treats",
+"url": "/en-us/products-services/pet-nutrition/categories/pet-treats/"
+},
+{
+"text": "Supplements",
+"url": "/en-us/products-services/pet-nutrition/categories/pet-supplements/"
+},
+{
+"text": "Pet Academy",
+"url": "/en-us/products-services/pet-nutrition/pet-academy/"
+},
+{
+"text": "Blogs & Articles",
+"url": "/en-us/products-services/pet-nutrition/pet-academy/blogs-articles/"
+},
+{
+"text": "Learning Center",
+"url": "/en-us/products-services/pet-nutrition/pet-academy/learning-center/"
+},
+{
+"text": "Pet Nutrition Institute",
+"url": "/en-us/insights-and-innovation/formulation-challenges/pet-nutrition-institute/"
+},
+{
+"text": "Industrial Biosolutions",
+"url": "/en-us/products-services/industrial-biosolutions/"
+},
+{
+"text": "Products",
+"url": "/en-us/products-services/industrial-biosolutions/products/"
+},
+{
+"text": "Biodiesel",
+"url": "/en-us/products-services/industrial-biosolutions/products/biodiesel/"
+},
+{
+"text": "Dispersants",
+"url": "/en-us/products-services/industrial-biosolutions/products/dispersants/"
+},
+{
+"text": "Emulsifiers",
+"url": "/en-us/products-services/industrial-biosolutions/products/emulsifiers/"
+},
+{
+"text": "Ethanol",
+"url": "/en-us/products-services/industrial-biosolutions/products/ethanol/"
+},
+{
+"text": "Fermentation Nutrients and Services",
+"url": "/en-us/products-services/industrial-biosolutions/products/fermentation-nutrients-and-services/"
+},
+{
+"text": "Fertilizers",
+"url": "/en-us/products-services/industrial-biosolutions/products/fertilizers/"
+},
+{
+"text": "Industrial Oils",
+"url": "/en-us/products-services/industrial-biosolutions/products/industrial-oils/"
+},
+{
+"text": "Polyols",
+"url": "/en-us/products-services/industrial-biosolutions/products/polyols/"
+},
+{
+"text": "Propylene Glycol",
+"url": "/en-us/products-services/industrial-biosolutions/products/propylene-glycol/"
+},
+{
+"text": "Solvents",
+"url": "/en-us/products-services/industrial-biosolutions/products/solvents/"
+},
+{
+"text": "Starches",
+"url": "/en-us/products-services/industrial-biosolutions/products/starches/"
+},
+{
+"text": "Terpenes",
+"url": "/en-us/products-services/industrial-biosolutions/products/terpenes/"
+},
+{
+"text": "Categories",
+"url": "/en-us/products-services/industrial-biosolutions/categories/"
+},
+{
+"text": "Coatings & Adhesives",
+"url": "/en-us/products-services/industrial-biosolutions/categories/coatings-adhesives/"
+},
+{
+"text": "Construction",
+"url": "/en-us/products-services/industrial-biosolutions/categories/construction/"
+},
+{
+"text": "Home Care & Cleaning",
+"url": "/en-us/products-services/industrial-biosolutions/categories/home-care-cleaning/"
+},
+{
+"text": "Personal Care",
+"url": "/en-us/products-services/industrial-biosolutions/categories/personal-care/"
+},
+{
+"text": "Plant Health & Agriculture",
+"url": "/en-us/products-services/industrial-biosolutions/categories/plant-health-agriculture/"
+},
+{
+"text": "Renewable Energy & Fuel",
+"url": "/en-us/products-services/industrial-biosolutions/categories/renewable-energy-fuel/"
+},
+{
+"text": "Sustainable Paper & Packaging",
+"url": "/en-us/products-services/industrial-biosolutions/categories/sustainable-paper-packaging/"
+},
+{
+"text": "Services",
+"url": "/en-us/products-services/services/"
+},
+{
+"text": "Transportation and Logistics",
+"url": "/en-us/products-services/services/transportation-logistics/"
+},
+{
+"text": "Barge & Stevedoring",
+"url": "/en-us/products-services/services/transportation-logistics/barge-stevedoring/"
+},
+{
+"text": "Deepwater Vessels",
+"url": "/en-us/products-services/services/transportation-logistics/deepwater-vessels/"
+},
+{
+"text": "Terminal Services",
+"url": "/en-us/products-services/services/transportation-logistics/terminal-services/"
+},
+{
+"text": "Trucking Services",
+"url": "/en-us/products-services/services/transportation-logistics/trucking-services/"
+},
+{
+"text": "Transportation Network",
+"url": "/en-us/products-services/services/transportation-logistics/transportation-network/"
+},
+{
+"text": "Customer Portal",
+"url": "/en-us/products-services/services/transportation-logistics/customer-portal/"
+},
+{
+"text": "Investor Services",
+"url": "/en-us/products-services/services/investor-services/"
+},
+{
+"text": "Farmer Services",
+"url": "/en-us/products-services/services/farmer-services/"
+},
+{
+"text": "Insights & Innovation",
+"url": "/en-us/insights-and-innovation/"
+},
+{
+"text": "Innovation Services",
+"url": "/en-us/insights-and-innovation/innovation-services/"
+},
+{
+"text": "Ventures",
+"url": "/en-us/insights-and-innovation/innovation-services/ventures/"
+},
+{
+"text": "Formulation Expertise",
+"url": "/en-us/insights-and-innovation/innovation-services/formulation-expertise/"
+},
+{
+"text": "Science and Technology",
+"url": "/en-us/insights-and-innovation/innovation-services/science-and-technology/"
+},
+{
+"text": "Formulation Challenges",
+"url": "/en-us/insights-and-innovation/formulation-challenges/"
+},
+{
+"text": "Human Nutrition",
+"url": "/en-us/insights-and-innovation/formulation-challenges/"
+},
+{
+"text": "Taste Modification",
+"url": "/en-us/insights-and-innovation/formulation-challenges/taste-modification/"
+},
+{
+"text": "Sugar Reduction",
+"url": "/en-us/insights-and-innovation/formulation-challenges/sugar-reduction/"
+},
+{
+"text": "Metabolic Health",
+"url": "/en-us/insights-and-innovation/formulation-challenges/metabolic-health/"
+},
+{
+"text": "Lifestyle Diets",
+"url": "/en-us/insights-and-innovation/formulation-challenges/lifestyle-diets/"
+},
+{
+"text": "Clean Label",
+"url": "/en-us/insights-and-innovation/formulation-challenges/clean-label/"
+},
+{
+"text": "Functional Snacking",
+"url": "/en-us/insights-and-innovation/formulation-challenges/functional-snacking/"
+},
+{
+"text": "GLP-1 User Support Products",
+"url": "/en-us/insights-and-innovation/formulation-challenges/glp1-user-support-products/"
+},
+{
+"text": "Sodium Reduction",
+"url": "/en-us/insights-and-innovation/formulation-challenges/sodium-reduction/"
+},
+{
+"text": "Optimized Animal Nutrition",
+"url": "/en-us/insights-and-innovation/formulation-challenges/optimized-animal-nutrition/"
+},
+{
+"text": "Global Consumer Trends",
+"url": "/en-us/insights-and-innovation/consumer-trends/"
+},
+{
+"text": "Innovate Pet Nutrition",
+"url": "/en-us/insights-and-innovation/innovate-pet-nutrition/"
+},
+{
+"text": "Carbon Capture & Storage",
+"url": "/en-us/standalone-pages/adm-and-carbon-capture-and-storage/"
+},
+{
+"text": "Careers & Culture",
+"url": "/en-us/culture-and-careers/"
+},
+{
+"text": "Early Careers",
+"url": "/en-us/culture-and-careers/early-careers/"
+},
+{
+"text": "Join Team ADM",
+"url": "/en-us/culture-and-careers/join-team-adm/"
+},
+{
+"text": "Learning and Development",
+"url": "/en-us/culture-and-careers/learning-development/"
+},
+{
+"text": "Culture, Engagement & Inclusion",
+"url": "/en-us/culture-and-careers/culture-engagement-inclusion/"
+},
+{
+"text": "Total Rewards",
+"url": "/en-us/culture-and-careers/total-rewards/"
+},
+{
+"text": "Human Rights At ADM, we are committed to doing business with integrity. We belie",
+"url": "/en-us/sustainability/enriching-lives/human-rights/"
+},
+{
+"text": "Regenerative Agriculture ADM collaborates with producers, technical partners and",
+"url": "/en-us/sustainability/transforming-supply-chains/regenerative-agriculture/"
+},
+{
+"text": "No-Deforestation, No-Conversion Our planet's ecosystems provide us with essentia",
+"url": "/en-us/sustainability/transforming-supply-chains/no-deforestation-no-conversion/"
+},
+{
+"text": "Grievances Our policies and programs aim to reduce adverse impacts. We have deve",
+"url": "/en-us/sustainability/sustainability-reports/grievances/"
+},
+{
+"text": "Managing Supplier Non-Compliance Procedure ADM\u2019s non-compliance protocol support",
+"url": "/en-us/sustainability/sustainability-reports/managing-supplier-non-compliance-procedure/"
+},
+{
+"text": "Global Presence ADM offers a variety of animal products and services with a glob",
+"url": "/en-us/products-services/animal-nutrition/global-presence/"
+},
+{
+"text": "Investor Services Leader in the futures brokerage industry for over 55 years.",
+"url": "/en-us/products-services/services/investor-services/"
+},
+{
+"text": "Farmer Services ADM works to understand your needs and helps you make good farm ",
+"url": "/en-us/products-services/services/farmer-services/"
+},
+{
+"text": "Ventures Partnering with and investing in cutting-edge food and agriculture tech",
+"url": "/en-us/insights-and-innovation/innovation-services/ventures/"
+},
+{
+"text": "Formulation Expertise Get an edge by partnering with ADM experts to develop winn",
+"url": "/en-us/insights-and-innovation/innovation-services/formulation-expertise/"
+},
+{
+"text": "Science and Technology Bring products to life with our science-backed, customize",
+"url": "/en-us/insights-and-innovation/innovation-services/science-and-technology/"
+},
+{
+"text": "Latest News",
+"url": "/en-us/news/"
+},
+{
+"text": "Discover more",
+"url": "/en-us/products-services/human-nutrition/"
+},
+{
+"text": "Discover more",
+"url": "/en-us/products-services/animal-nutrition/"
+},
+{
+"text": "Discover more",
+"url": "/en-us/products-services/pet-nutrition/"
+},
+{
+"text": "Discover more",
+"url": "/en-us/products-services/industrial-biosolutions/"
+},
+{
+"text": "Discover more",
+"url": "/en-us/products-services/services/"
+},
+{
+"text": "Discover more",
+"url": "/en-us/insights-and-innovation/"
+},
+{
+"text": "Learn More",
+"url": "/en-us/standalone-pages/stories/"
+},
+{
+"text": "Learn more",
+"url": "/en-us/insights-and-innovation/consumer-trends/"
+},
+{
+"text": "Learn more",
+"url": "/en-us/products-services/pet-nutrition/categories/pet-supplements/"
+},
+{
+"text": "Learn more",
+"url": "/en-us/products-services/animal-nutrition/species/aquaculture/"
+},
+{
+"text": "We're Hiring",
+"url": "/en-us/culture-and-careers/join-team-adm/"
+},
+{
+"text": "ADM Stories",
+"url": "/en-us/search/?q=+&r=mDvgirbny1Xv3SdCzjIGv4xjgVutt/LQbllgND8Fy1SMdvlrqXT0LrY5E78wyn1z&s=qcApGuT%2bpgnc3qLVfrxaPw%3d%3d"
+},
+{
+"text": "Media Relations",
+"url": "/en-us/news/media-relations/"
+},
+{
+"text": "News Releases",
+"url": "/en-us/search/?q=+&r=mDvgirbny1Xv3SdCzjIGv4UoqNoSdFMeOWYjmTViBSUmu/V7cyZmXrUU3qq3wAw5&s=qcApGuT%2bpgnc3qLVfrxaPw%3d%3d"
+},
+{
+"text": "Contact us",
+"url": "/en-us/contact-us/"
+},
+{
+"text": "Sustainability and Responsible Sourcing",
+"url": "/en-us/sustainability/"
+},
+{
+"text": "Transforming Supply Chains\u200b",
+"url": "/en-us/sustainability/transforming-supply-chains/"
+},
+{
+"text": "Sustainability Reports",
+"url": "/en-us/sustainability/sustainability-reports/"
+},
+{
+"text": "Careers and Culture",
+"url": "/en-us/culture-and-careers/"
+},
+{
+"text": "Learning & Development",
+"url": "/en-us/culture-and-careers/learning-development/"
+},
+{
+"text": "Privacy",
+"url": "https://www.adm.com/privacy/"
+},
+{
+"text": "Terms of Use",
+"url": "https://www.adm.com/terms-of-use/"
+},
+{
+"text": "Compliance",
+"url": "https://www.adm.com/compliance/"
+},
+{
+"text": "Cookies",
+"url": "#"
+},
+{
+"text": "",
+"url": "https://www.linkedin.com/company/adm/"
+}
+]
+}

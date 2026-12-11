@@ -1,5 +1,10 @@
 import Link from 'next/link';
 
+import {
+  CompanyProfilePanel,
+  NewsroomSuggestion,
+  type ProfileEvidence,
+} from '@/components/competitive/company-profile-panel';
 import { FollowCompanyButton } from '@/components/competitive/follow-company-button';
 import { GrasNotices, type GrasNoticeRow } from '@/components/competitive/gras-notices';
 import { NewsroomControl } from '@/components/competitive/newsroom-control';
@@ -41,7 +46,9 @@ export default async function CompanyPage({ params }: PageProps<'/competitive-in
   // RLS hides other users' companies, so a missing row is "not found".
   const { data: company, error } = await supabase
     .from('companies')
-    .select('id, name, website, followed_at')
+    .select(
+      'id, name, website, followed_at, description, headquarters, profile_evidence, profile_status, profile_notes, profile_error, profiled_at, suggested_newsroom_url',
+    )
     .eq('id', id)
     .maybeSingle();
 
@@ -152,7 +159,24 @@ export default async function CompanyPage({ params }: PageProps<'/competitive-in
         ) : null}
       </div>
 
+      <CompanyProfilePanel
+        company={{
+          id: company.id,
+          website: company.website,
+          description: company.description,
+          headquarters: company.headquarters,
+          evidence: (company.profile_evidence ?? {}) as ProfileEvidence,
+          status: company.profile_status,
+          notes: company.profile_notes,
+          error: company.profile_error,
+          profiledAt: company.profiled_at,
+        }}
+      />
+
       <h2 className="mt-8 text-base font-semibold tracking-tight text-muted">Newsroom</h2>
+      {!newsroom && company.suggested_newsroom_url ? (
+        <NewsroomSuggestion companyId={company.id} url={company.suggested_newsroom_url} />
+      ) : null}
       <NewsroomControl companyId={company.id} newsroom={newsroom} />
       {newsroom &&
         (posts.length === 0 ? (

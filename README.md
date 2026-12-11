@@ -229,10 +229,22 @@ The home for competitor tracking.
   ☆ Follow (here or on the company's page; separate from following its
   newsroom), then switch the directory between **Following** and **All
   companies**.
+- **Add company:** **+ Add company** takes a homepage URL (name optional).
+  Mendel checks the address loads and isn't a company you already have,
+  creates and follows the company, and opens its page while it reads the
+  site in the background: the homepage plus up to 4 of its pages (Products,
+  About, Technology). It fills in a **description** and **headquarters**
+  (each with the page it came from), suggests the company's **newsroom**
+  (Follow newsroom to confirm), and finds the **products** it sells or is
+  developing. A product already in Mendel is linked straight away; a new
+  one is added when Groq is at least 70% sure it belongs on the class tree,
+  sent to review on `/maintenance` at 40–70%, and ignored below 40%. When
+  the site names no products, one web search fills in.
 - **Company pages:** click a company's name (here, or under Suppliers and
-  buyers on a product page) to open its page. It shows the newsroom (follow,
-  run, latest posts with signal tags), products by role with evidence, and
-  the ingested sources that cite the company.
+  buyers on a product page) to open its page. It shows the profile (Edit,
+  Refresh profile; hand edits are kept), the newsroom (follow, run, latest
+  posts with signal tags), products by role with evidence, and the ingested
+  sources that cite the company.
 - **Follow a newsroom:** on any company, "+ Follow newsroom" takes the
   company's press page. Paste its URL (or its RSS feed), or click **Find**:
   it tries the usual paths on the company's website, then one web search,
@@ -281,6 +293,10 @@ a step with nothing left to do says so.
   was 40–70% sure belong on the class map, or for which it proposed a class
   the tree is missing. Approve one in a class (or add the class and
   approve) to enter its product and company, or delete it.
+- **Review products from company websites** (ongoing): products found by
+  Add company or Refresh profile that the model was 40–70% sure belong on
+  the class map, or that need a new class. Approve one to add the product
+  and link the company, or delete it.
 
 1. **Merge duplicate compounds:** reviewed before anything is written.
 2. **Tag compounds** as industrial / pharma.
@@ -410,6 +426,18 @@ reports "No posts found" (`emptyNewsrooms` in the run outcome).
 `review.ts` resolves a notice from the review queue: approve it in a class
 (or a class added for it), which enters it through `apply.ts`, or delete it.
 
+### Company profiles
+
+`src/lib/company-site/`: `create.ts` checks a pasted homepage (normalized to
+the site root, loads, no cross-site redirect, no duplicate) and names the
+company; `pages.ts` picks the pages to read from the homepage's links;
+`extract.ts` asks Groq for the profile fields and products in one call and
+keeps only what its quotes support; `run.ts` reads the pages, places the
+products (`product-match.ts` to find existing ones, the class tree for new
+ones), suggests a newsroom and saves the profile; `review.ts` resolves the
+review queue. Saved Tate & Lyle and ADM homepage links
+(`__fixtures__/`) keep page picking honest.
+
 ### Product class map
 
 `src/lib/product-classes/`: `tree.json` is the base tree; `tree.ts` merges in
@@ -488,6 +516,10 @@ and expensive later:
   name with legal suffixes dropped. `product_companies` links companies to
   products as supplier / buyer / developer, with evidence, and future
   structured events will reuse it.
+- **Company profiles** live on `companies` (description, headquarters,
+  `profile_evidence` with the page and quote per field or `{manual: true}`
+  for hand edits, `profile_status`, `suggested_newsroom_url`). Products from
+  a company's site waiting for review are in `company_product_reviews`.
 - **`market_estimates`** keeps each published estimate separately (publisher,
   years, USD values, CAGR, regions, quote). The product page shows the range
   across them, never an average. A product's previous research estimates are

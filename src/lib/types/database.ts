@@ -445,6 +445,14 @@ export type Database = {
           website: string | null;
           created_at: string;
           followed_at: string | null;
+          description: string | null;
+          headquarters: string | null;
+          profile_evidence: Json;
+          profile_status: 'pending' | 'running' | 'complete' | 'failed' | null;
+          profile_notes: string | null;
+          profile_error: string | null;
+          profiled_at: string | null;
+          suggested_newsroom_url: string | null;
         };
         Insert: {
           id?: string;
@@ -454,6 +462,14 @@ export type Database = {
           website?: string | null;
           created_at?: string;
           followed_at?: string | null;
+          description?: string | null;
+          headquarters?: string | null;
+          profile_evidence?: Json;
+          profile_status?: 'pending' | 'running' | 'complete' | 'failed' | null;
+          profile_notes?: string | null;
+          profile_error?: string | null;
+          profiled_at?: string | null;
+          suggested_newsroom_url?: string | null;
         };
         Update: {
           id?: string;
@@ -463,6 +479,14 @@ export type Database = {
           website?: string | null;
           created_at?: string;
           followed_at?: string | null;
+          description?: string | null;
+          headquarters?: string | null;
+          profile_evidence?: Json;
+          profile_status?: 'pending' | 'running' | 'complete' | 'failed' | null;
+          profile_notes?: string | null;
+          profile_error?: string | null;
+          profiled_at?: string | null;
+          suggested_newsroom_url?: string | null;
         };
         Relationships: [];
       };
@@ -831,6 +855,57 @@ export type Database = {
           },
         ];
       };
+      company_product_reviews: {
+        Row: {
+          id: string;
+          user_id: string;
+          company_id: string;
+          product_name: string;
+          product_name_normalized: string;
+          aliases: string[];
+          brands: string[];
+          role: 'supplier' | 'developer';
+          class_id: string | null;
+          class_confidence: number | null;
+          proposed_class: Json | null;
+          evidence_url: string;
+          quote: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          company_id: string;
+          product_name: string;
+          product_name_normalized: string;
+          aliases?: string[];
+          brands?: string[];
+          role: 'supplier' | 'developer';
+          class_id?: string | null;
+          class_confidence?: number | null;
+          proposed_class?: Json | null;
+          evidence_url: string;
+          quote?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          company_id?: string;
+          product_name?: string;
+          product_name_normalized?: string;
+          aliases?: string[];
+          brands?: string[];
+          role?: 'supplier' | 'developer';
+          class_id?: string | null;
+          class_confidence?: number | null;
+          proposed_class?: Json | null;
+          evidence_url?: string;
+          quote?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       product_class_additions: {
         Row: {
           id: string;
@@ -1158,7 +1233,7 @@ export type Database = {
         | 'materials_textiles'
         | 'chemicals_fuels'
         | 'other';
-      intel_origin: 'ingest' | 'research' | 'manual' | 'gras';
+      intel_origin: 'ingest' | 'research' | 'manual' | 'gras' | 'company_profile';
       gras_match: 'company' | 'family' | 'none';
       market_scope: 'product' | 'category';
     };

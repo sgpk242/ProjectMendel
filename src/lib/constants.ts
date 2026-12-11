@@ -224,7 +224,7 @@ export const APPLICATION_CATEGORY_LABELS: Record<ApplicationCategory, string> = 
 };
 
 /** Where a supplier, buyer or application came from (`intel_origin` enum). */
-export const INTEL_ORIGINS = ['ingest', 'research', 'manual', 'gras'] as const;
+export const INTEL_ORIGINS = ['ingest', 'research', 'manual', 'gras', 'company_profile'] as const;
 export type IntelOrigin = (typeof INTEL_ORIGINS)[number];
 
 /** What a GRAS notice matched (`gras_match` enum). */

@@ -107,6 +107,18 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **"Not tracked" now means "not stored":** the GRAS list shows tracked notices and those waiting for review. Notices stored as listed-only by earlier checks were removed by 026, and are decided again on the next check.
   - **Delete on product pages** (beside De-list): deletes the product and its GRAS notices, so a later check can pick the notice up again. De-list still hides and keeps everything.
   - Watch toggles removed from the Product Class Tree page.
+- **Add a company from its homepage** (027), on Competitive Intelligence: **+ Add company** takes a homepage URL (name optional).
+  - **Checks first:** the address must load (directly, or through Jina Reader when the site blocks plain requests) and not redirect to another site. A company already in Mendel (same site or same name) is refused with a link to it.
+  - **Then:** the company is created, followed, and its page opens with "Building profile from the website…" while a background run reads the homepage plus up to 4 of the site's pages (Products, About, Technology / Pipeline, chosen from the homepage's links; Careers, News, Contact and the like skipped).
+  - **Profile:** description and headquarters, each kept only with a quote from the page it came from, shown with that page as its source. A name guessed from the page title ("Home | Tate & Lyle" → "Tate & Lyle") gives way to the name the pages use. Founded year and business type are left out, as you asked.
+  - **Products** the company sells (supplier) or is developing (developer), each quote-checked. When the site names none, one web search ("<company> products ingredients") and its top 2 pages; a page from another site only counts when its quote names the company.
+    - already in Mendel (CID or alias): linked to the company straight away;
+    - new, by the class tree (plan A, same bands as GRAS): **≥ 70%** in an existing class → added and linked; **40–70%** or a proposed class → **Review products from company websites** on `/maintenance` (approve in a class, add a class and approve, or delete); **below 40%** → ignored.
+    - links carry the page as evidence (`found_by 'company_profile'`).
+  - **Newsroom:** a likely newsroom is suggested on the company page with **Follow newsroom**; nothing is followed without your click.
+  - **Refresh profile** on any company page re-reads the site. **Edit** sets description or headquarters by hand; hand edits are never replaced.
+  - **Shared code:** product find-or-create (`src/lib/product-match.ts`), the tree decision (`decideByTree`) and the review class choice are now shared with the GRAS scraper.
+  - **Not yet tested live:** no Jina or Groq key here. Page picking is tested against the Tate & Lyle and ADM homepages saved on 2026-12-11.
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.
@@ -120,7 +132,7 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - they get signal tags;
    - nothing from navigation or category pages gets in.
 
-   Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #4 exists.
+   Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #5 exists.
 2. **GRAS notices and the class map: live check (yours).**
    1. Run `/maintenance` Step 4 to classify your products.
    2. Open **Product Class Tree** and check it matches your JSON.
@@ -131,7 +143,8 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - the source: Google Patents, USPTO or EPO;
    - matching to companies (assignee) and products (aliases);
    - where it lives (Competitive Intelligence).
-3. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
+3. **Add company: live check (yours).** Add 2–3 companies you don't have yet, e.g. one ingredient maker with a product catalogue and one startup with a pipeline page. Check that the description and headquarters are right and sourced, that the products found are real products of theirs (not categories or other companies' products), and where they landed (added, review on `/maintenance`, ignored per the run's "Last run" line). Send any company whose products come out empty or wrong, with its URL.
+4. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
    - **link theses to products**, and "New thesis about this product";
    - **watch a product:** one click creates a Commercial feed query for its names;
    - **curation:** delete or add a market estimate; edit or remove a production route; edit the description; "Same as…" manual merge.
@@ -141,15 +154,15 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - **expert brief:** facts, uncertainties and questions to ask, copyable as Markdown;
    - **research freshness:** show "running" after a reload, a stale badge after 90 days, optional automatic re-research on new commercial signals;
    - **radar:** show the market range, growth rate and new activity.
-4. **Scheduled feed refresh.** It needs scheduled jobs, which depend on the hosting decision (open question 5).
-5. **Competitor sitemap monitor** (Competitive Intelligence): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work. Needs #4. Open design points:
+5. **Scheduled feed refresh.** It needs scheduled jobs, which depend on the hosting decision (open question 5).
+6. **Competitor sitemap monitor** (Competitive Intelligence): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work. Needs #5. Open design points:
    - the competitor list, stored as a table;
    - how often to fetch;
    - sitemap index and `lastmod` handling;
    - how to show and triage the diffs.
-6. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds. Cheaper now that signal tags and `companies` exist.
-7. **Trend view** built on those events.
-8. **Chat** with citations (currently a stub).
+7. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds. Cheaper now that signal tags and `companies` exist.
+8. **Trend view** built on those events.
+9. **Chat** with citations (currently a stub).
 
 ## Open questions
 
@@ -168,3 +181,5 @@ Reviewed with you on 2026-12-10. Closed since then: the `/maintenance` live run 
 6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions? Claude's cloud session couldn't run them either on 2026-12-11: the Docker images' download hosts aren't on the environment's network allowlist. So the 022, 024 and 025 cases in `rls.test.sql` haven't been run yet.
 7. **Deleted review notices come back (open, by design for now):** a notice deleted from the review queue is analyzed again on the next check while it's among FDA's newest 50, and will likely land in review again. If that's a nuisance, deleted notices can be remembered and skipped instead.
 8. **Product classes and merges (small, open):** merging duplicate products (`/maintenance` Step 1) keeps the survivor's classes; the absorbed product's classes are dropped, not moved. Merges normally run before classification, so this rarely matters. Say if merges should carry classes over.
+9. **Products from company websites that you delete come back (open, by design for now):** deleting one from the review queue drops it, but the next Refresh profile of that company may find it again. Same trade-off as GRAS notices (7).
+10. **Name guessing (small, open):** a company added without a name is named from its homepage title, then renamed to the name its pages use. If the pages' name is already taken by another company, the guess stays. Company renaming isn't built yet; type the name when adding to avoid this, and say if you want renaming.

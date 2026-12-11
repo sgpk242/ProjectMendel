@@ -1,11 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { findOrCreateCompanies, normalizeCompanyName } from '@/lib/companies';
-import { aliasEntries, matchProduct } from '@/lib/compound-names';
 import type { MoleculeClass } from '@/lib/constants';
 import { saveModelClasses } from '@/lib/product-classes/store';
-import { saveAliases } from '@/lib/product-aliases';
-import { normalizeName, type CompoundLookup } from '@/lib/pubchem';
+import { findOrCreateProducts, type Resolve } from '@/lib/product-match';
 import { loadAll } from '@/lib/supabase/load-all';
 import type { Database } from '@/lib/types/database';
 
@@ -15,10 +13,7 @@ import { notifierCompanyKeys } from './notifier';
 
 type Supabase = SupabaseClient<Database>;
 
-export type Resolve = (
-  supabase: Supabase,
-  compounds: { name: string; aliases: string[] }[],
-) => Promise<(CompoundLookup | null)[]>;
+export type { Resolve };
 
 /** Finds the user's company for a notifier name (itself, or its parent for a regional subsidiary). */
 export async function knownCompanyFinder(supabase: Supabase, userId: string): Promise<(name: string | null) => string | null> {
@@ -72,7 +67,19 @@ export async function applyNoticeMatches(
   const out = new Map<number, { productId: string | null; companyId: string | null }>();
   if (notices.length === 0) return out;
 
-  const productIdByGrn = await findOrCreateProducts(supabase, userId, notices, resolve);
+  const productIdByKey = await findOrCreateProducts(
+    supabase,
+    userId,
+    notices.map((n) => ({
+      key: String(n.grn),
+      name: n.productName,
+      aliases: n.substance !== n.productName ? [n.substance] : [],
+      brands: [],
+      moleculeClass: n.moleculeClass,
+      create: true,
+    })),
+    resolve,
+  );
 
   const toCreate = notices.filter((n) => n.createCompany && !n.companyId && n.notifierName);
   const createdIds =
@@ -80,7 +87,7 @@ export async function applyNoticeMatches(
 
   const links = new Map<string, Database['public']['Tables']['product_companies']['Insert']>();
   for (const n of notices) {
-    const productId = productIdByGrn.get(n.grn) ?? null;
+    const productId = productIdByKey.get(String(n.grn)) ?? null;
     const companyId = n.companyId ?? (n.createCompany && n.notifierName ? (createdIds.get(normalizeCompanyName(n.notifierName)) ?? null) : null);
     out.set(n.grn, { productId, companyId });
     if (!productId || !companyId) continue;
@@ -112,80 +119,4 @@ export async function applyNoticeMatches(
     }
   }
   return out;
-}
-
-/**
- * The product each notice is about: an existing product with the same
- * PubChem CID or any alias (its short name, or the full GRAS substance),
- * else a new unrated product. Returns GRN → product id.
- */
-async function findOrCreateProducts(
-  supabase: Supabase,
-  userId: string,
-  wanted: NoticeToApply[],
-  resolve: Resolve,
-): Promise<Map<number, string>> {
-  const byGrn = new Map<number, string>();
-  if (wanted.length === 0) return byGrn;
-
-  const [lookups, products, aliases] = await Promise.all([
-    resolve(
-      supabase,
-      wanted.map((w) => ({ name: w.productName, aliases: [] })),
-    ),
-    loadAll((from, to) =>
-      supabase.from('product_ideas').select('id, name, pubchem_cid').eq('user_id', userId).range(from, to),
-    ),
-    loadAll((from, to) =>
-      supabase.from('product_aliases').select('product_idea_id, alias_normalized').eq('user_id', userId).range(from, to),
-    ),
-  ]);
-  const idByCid = new Map<number, string>();
-  const idByAlias = new Map<string, string>();
-  for (const p of products) {
-    if (p.pubchem_cid !== null) idByCid.set(p.pubchem_cid, p.id);
-    idByAlias.set(normalizeName(p.name), p.id);
-  }
-  for (const a of aliases) idByAlias.set(a.alias_normalized, a.product_idea_id);
-
-  const named = (w: NoticeToApply) => ({
-    name: w.productName,
-    aliases: w.substance !== w.productName ? [w.substance] : [],
-    brands: [],
-  });
-  const aliasRows: Parameters<typeof saveAliases>[2] = [];
-
-  for (const [i, w] of wanted.entries()) {
-    const lookup = lookups[i];
-    let id = matchProduct(named(w), lookup, idByCid, idByAlias);
-    if (!id) {
-      const { data, error } = await supabase
-        .from('product_ideas')
-        .insert({
-          user_id: userId,
-          name: w.productName,
-          pubchem_cid: lookup?.cid ?? null,
-          canonical_name: lookup?.canonicalName ?? null,
-          synonyms: lookup?.synonyms ?? [],
-          molecule_class: w.moleculeClass,
-        })
-        .select('id')
-        .single();
-      if (error || !data) continue; // e.g. a name taken since the aliases were read; left unlinked
-      id = data.id;
-      if (lookup?.cid != null) idByCid.set(lookup.cid, id);
-      for (const synonym of [lookup?.canonicalName, ...(lookup?.synonyms ?? [])]) {
-        const normalized = synonym ? normalizeName(synonym) : '';
-        if (normalized) aliasRows.push({ productId: id, entry: { alias: synonym!, normalized, kind: 'pubchem' }, sourceId: null });
-      }
-    }
-    for (const entry of aliasEntries(named(w))) {
-      idByAlias.set(entry.normalized, id);
-      aliasRows.unshift({ productId: id, entry, sourceId: null });
-    }
-    byGrn.set(w.grn, id);
-  }
-
-  await saveAliases(supabase, userId, aliasRows);
-  return byGrn;
 }

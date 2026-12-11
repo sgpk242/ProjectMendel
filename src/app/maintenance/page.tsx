@@ -1,5 +1,9 @@
 import Link from 'next/link';
 
+import {
+  CompanyProductReview,
+  type CompanyProductReviewItem,
+} from '@/components/maintenance/company-product-review';
 import { CompoundMergeReview } from '@/components/maintenance/compound-merge-review';
 import { GrasClassReview, type ReviewNotice } from '@/components/maintenance/gras-class-review';
 import { MarketTagRunner } from '@/components/maintenance/market-tag-runner';
@@ -85,6 +89,39 @@ export default async function MaintenancePage() {
     classSchemaError = err.message;
   }
 
+  // Products found on company websites waiting for class review (027).
+  let companyReviews: CompanyProductReviewItem[] | null = null;
+  let companyReviewError: string | null = null;
+  {
+    const { data, error } = await supabase
+      .from('company_product_reviews')
+      .select('id, company_id, product_name, aliases, brands, role, evidence_url, quote, class_id, class_confidence, proposed_class')
+      .order('created_at', { ascending: false });
+    if (error) {
+      if (!isMissingSchemaError(error)) throw new QueryError(error);
+      companyReviewError = error.message;
+    } else {
+      const companyIds = [...new Set((data ?? []).map((r) => r.company_id))];
+      const { data: companies } = companyIds.length
+        ? await supabase.from('companies').select('id, name').in('id', companyIds)
+        : { data: [] as { id: string; name: string }[] };
+      const names = new Map((companies ?? []).map((c) => [c.id, c.name]));
+      companyReviews = (data ?? []).map((r) => ({
+        id: r.id,
+        companyId: r.company_id,
+        companyName: names.get(r.company_id) ?? 'company',
+        productName: r.product_name,
+        otherNames: [...new Set([...r.brands, ...r.aliases])],
+        role: r.role,
+        evidenceUrl: r.evidence_url,
+        quote: r.quote,
+        classId: r.class_id,
+        confidence: r.class_confidence,
+        proposed: (r.proposed_class ?? null) as CompanyProductReviewItem['proposed'],
+      }));
+    }
+  }
+
   return (
     <PageShell email={user?.email}>
       <h1 className="text-2xl font-semibold tracking-tight">Maintenance</h1>
@@ -109,6 +146,23 @@ export default async function MaintenancePage() {
             <GrasClassReview notices={classes.notices} classes={classes.options} rootId={classes.rootId} />
           ) : (
             <SchemaBehindNotice message={classSchemaError ?? ''} />
+          )}
+        </div>
+      </section>
+
+      <section id="company-product-review" className="mt-6 rounded-lg border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold tracking-tight">Review products from company websites</h2>
+        <p className="mt-1 text-sm text-muted">
+          Products a company&apos;s website names (from Add company or Refresh profile on Competitive
+          Intelligence) that the model was 40–70% sure belong on the tree, or for which it proposed a new
+          class. Approve one to add the product and link the company to it; delete one to skip it (a later
+          refresh may find it again).
+        </p>
+        <div className="mt-4">
+          {companyReviews && classes ? (
+            <CompanyProductReview items={companyReviews} classes={classes.options} rootId={classes.rootId} />
+          ) : (
+            <SchemaBehindNotice message={companyReviewError ?? classSchemaError ?? ''} />
           )}
         </div>
       </section>

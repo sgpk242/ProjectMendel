@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
-import { resolveNoticeReview, ReviewError, type ReviewAction } from '@/lib/gras/review';
+import { resolveNoticeReview } from '@/lib/gras/review';
+import { parseReviewAction, ReviewError } from '@/lib/product-classes/review-class';
 import { createClient } from '@/lib/supabase/server';
 
 export const maxDuration = 60;
@@ -28,19 +29,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ grn
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  let action: ReviewAction;
-  if (body.action === 'dismiss') action = { action: 'dismiss' };
-  else if (body.action === 'use' && typeof body.classId === 'string' && body.classId) {
-    action = { action: 'use', classId: body.classId };
-  } else if (body.action === 'add' && body.newClass && typeof body.newClass === 'object') {
-    const { name, parentId } = body.newClass as Record<string, unknown>;
-    if (typeof name !== 'string' || typeof parentId !== 'string') {
-      return NextResponse.json({ error: 'newClass needs a name and a parentId' }, { status: 400 });
-    }
-    action = { action: 'add', newClass: { name, parentId } };
-  } else {
-    return NextResponse.json({ error: "action must be 'use' (with classId), 'add' (with newClass) or 'dismiss'" }, { status: 400 });
-  }
+  const action = parseReviewAction(body);
+  if (typeof action === 'string') return NextResponse.json({ error: action }, { status: 400 });
 
   try {
     return NextResponse.json(await resolveNoticeReview(supabase, user.id, grn, action));

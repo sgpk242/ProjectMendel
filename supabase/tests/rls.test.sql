@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(48);
+select plan(51);
 
 -- ------------------------------------------------------------- fixtures ---
 -- Inserted as the table owner, so RLS doesn't apply here.
@@ -211,6 +211,18 @@ select throws_ok(
      values ('22222222-2222-2222-2222-222222222222', 'x', 'sweeteners', 'X') $$,
   '42501', null, 'cannot add a class to another user''s map'
 );
+select lives_ok(
+  $$ insert into company_product_reviews (user_id, company_id, product_name, product_name_normalized, role, evidence_url)
+     values ('11111111-1111-1111-1111-111111111111', 'd0000000-0000-0000-0000-000000000001',
+             'Kojibiose', 'kojibiose', 'supplier', 'https://cargill.test/') $$,
+  'owner can queue a product from their company''s website for review (027)'
+);
+select throws_ok(
+  $$ insert into company_product_reviews (user_id, company_id, product_name, product_name_normalized, role, evidence_url)
+     values ('11111111-1111-1111-1111-111111111111', 'd0000000-0000-0000-0000-0000000000ff',
+             'Kojibiose', 'kojibiose', 'supplier', 'https://other.test/') $$,
+  '42501', null, 'cannot queue a product review on another user''s company'
+);
 
 -- ------------------------------------------------- as the other user ---
 
@@ -223,6 +235,7 @@ select is((select count(*)::int from product_companies), 0, 'other user sees non
 select is((select count(*)::int from market_estimates), 0, 'other user sees none of the owner''s market estimates');
 select is((select count(*)::int from gras_notices), 0, 'other user sees none of the owner''s GRAS notices');
 select is((select count(*)::int from product_idea_classes), 0, 'other user sees none of the owner''s product classes');
+select is((select count(*)::int from company_product_reviews), 0, 'other user sees none of the owner''s product reviews');
 
 update source_product_ideas set context = 'hijacked';
 

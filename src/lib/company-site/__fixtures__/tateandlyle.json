@@ -1,0 +1,891 @@
+{
+"homepage": "https://www.tateandlyle.com/",
+"title": "Home | Tate & Lyle",
+"siteName": "Tate & Lyle",
+"links": [
+{
+"text": "Skip to main content",
+"url": "#main-content"
+},
+{
+"text": "",
+"url": "/"
+},
+{
+"text": "Global-EN",
+"url": "#"
+},
+{
+"text": "Global-EN",
+"url": "https://www.tateandlyle.com/"
+},
+{
+"text": "LATAM-ES",
+"url": "https://www.tateandlyle.com/latam-es/es-home"
+},
+{
+"text": "LATAM-PT",
+"url": "https://www.tateandlyle.com/latam-pt/pt-home"
+},
+{
+"text": "Chinese, [\u4e2d\u6587]",
+"url": "https://www.tateandlyle.com/zh-cn/zh-home"
+},
+{
+"text": "Home",
+"url": "https://www.tateandlyle.com/"
+},
+{
+"text": "About us",
+"url": "/about-us"
+},
+{
+"text": "What we do",
+"url": "https://www.tateandlyle.com/about-us/what-we-do"
+},
+{
+"text": "At a glance",
+"url": "https://www.tateandlyle.com/about-us/glance"
+},
+{
+"text": "Our values",
+"url": "https://www.tateandlyle.com/about-us/our-values"
+},
+{
+"text": "Our leaders",
+"url": "https://www.tateandlyle.com/about-us/executive-management"
+},
+{
+"text": "Inclusion",
+"url": "https://www.tateandlyle.com/about-us/inclusion"
+},
+{
+"text": "Community involvement",
+"url": "https://www.tateandlyle.com/about-us/community-involvement"
+},
+{
+"text": "Our brand",
+"url": "https://www.tateandlyle.com/about-us/ourbrand"
+},
+{
+"text": "Our Heritage",
+"url": "https://www.tateandlyle.com/about-us/company-history"
+},
+{
+"text": "Our Locations",
+"url": "https://www.tateandlyle.com/about-us/our-locations"
+},
+{
+"text": "Our Purpose",
+"url": "/purpose"
+},
+{
+"text": "Supporting healthy living",
+"url": "https://www.tateandlyle.com/commitment/supporting-healthy-lifestyles"
+},
+{
+"text": "Building thriving communities",
+"url": "https://www.tateandlyle.com/commitment/community-engagement"
+},
+{
+"text": "Caring for our planet",
+"url": "https://www.tateandlyle.com/commitment/caring-for-our-planet"
+},
+{
+"text": "Investors",
+"url": "/investors-hub"
+},
+{
+"text": "Our Shares",
+"url": "https://www.tateandlyle.com/investors/our-shares"
+},
+{
+"text": "Our Dividends",
+"url": "https://www.tateandlyle.com/investors/our-dividends"
+},
+{
+"text": "Annual Reports",
+"url": "https://www.tateandlyle.com/investors/annual-reports"
+},
+{
+"text": "Results & Presentations",
+"url": "https://www.tateandlyle.com/investors/results-reports-and-presentations"
+},
+{
+"text": "AGM",
+"url": "https://www.tateandlyle.com/investors/agm"
+},
+{
+"text": "Corporate Governance",
+"url": "https://www.tateandlyle.com/about-us/corporate-governance"
+},
+{
+"text": "Capital Markets event",
+"url": "https://www.tateandlyle.com/investors/capital-markets-day"
+},
+{
+"text": "Offer for the Company",
+"url": "https://www.tateandlyle.com/important-disclaimer"
+},
+{
+"text": "News",
+"url": "/articles/all"
+},
+{
+"text": "Press releases",
+"url": "https://www.tateandlyle.com/articles/4"
+},
+{
+"text": "Company stories",
+"url": "https://www.tateandlyle.com/articles/3"
+},
+{
+"text": "Insights",
+"url": "https://www.tateandlyle.com/articles/2"
+},
+{
+"text": "Events",
+"url": "https://www.tateandlyle.com/articles/5"
+},
+{
+"text": "Press contacts",
+"url": "https://www.tateandlyle.com/contact-us/press-contacts"
+},
+{
+"text": "Press Gallery",
+"url": "https://www.tateandlyle.com/media/gallery/image"
+},
+{
+"text": "Careers",
+"url": "https://www.tateandlyle.com/careers-0"
+},
+{
+"text": "Explore Solutions",
+"url": "#nolink"
+},
+{
+"text": "End To End Partnership",
+"url": "https://www.tateandlyle.com/our-approach/working-with-tate-and-lyle"
+},
+{
+"text": "Sugar Reduction",
+"url": "https://www.tateandlyle.com/our-expertise/sugar-reduction"
+},
+{
+"text": "Clean Label Reformulation",
+"url": "https://www.tateandlyle.com/our-expertise/clean-label-reformulation"
+},
+{
+"text": "GLP-1 and Beyond",
+"url": "https://www.tateandlyle.com/our-expertise/glp-1-and-beyond"
+},
+{
+"text": "Positive nutrition",
+"url": "https://www.tateandlyle.com/our-expertise/positive-nutrition"
+},
+{
+"text": "Shelf Life and Stabilisation",
+"url": "https://www.tateandlyle.com/our-expertise/shelf-life-and-stabilisation"
+},
+{
+"text": "Affordability",
+"url": "https://www.tateandlyle.com/our-expertise/affordability"
+},
+{
+"text": "Sweetening",
+"url": "https://www.tateandlyle.com/our-expertise/sweetening"
+},
+{
+"text": "Mouthfeel",
+"url": "https://www.tateandlyle.com/our-expertise/mouthfeel"
+},
+{
+"text": "Fortification",
+"url": "https://www.tateandlyle.com/our-expertise/fortification"
+},
+{
+"text": "Beverages",
+"url": "https://www.tateandlyle.com/our-expertise/beverage-ingredient-solutions"
+},
+{
+"text": "Dairy",
+"url": "https://www.tateandlyle.com/our-expertise/dairy-ingredient-solutions"
+},
+{
+"text": "Soup, Sauces and Dressing",
+"url": "https://www.tateandlyle.com/our-expertise/soups-sauces-dressings-solutions"
+},
+{
+"text": "Bakery and Snacks",
+"url": "https://www.tateandlyle.com/our-expertise/bakery-snack-solutions"
+},
+{
+"text": "Confectionery",
+"url": "https://www.tateandlyle.com/our-expertise/confectionery"
+},
+{
+"text": "Personal and Household Care",
+"url": "https://www.tateandlyle.com/our-expertise/personal-and-household-care"
+},
+{
+"text": "Industrial",
+"url": "https://www.tateandlyle.com/our-expertise/industrial"
+},
+{
+"text": "Sweeteners",
+"url": "https://www.tateandlyle.com/our-expertise/sweetening-solutions"
+},
+{
+"text": "Fibres",
+"url": "https://www.tateandlyle.com/our-expertise/fibre"
+},
+{
+"text": "Functional Blend Systems",
+"url": "https://www.tateandlyle.com/our-expertise/functional-blend-systems"
+},
+{
+"text": "Starches, Proteins & Functional Flours",
+"url": "https://www.tateandlyle.com/our-expertise/starches-proteins-and-functional-flours"
+},
+{
+"text": "Hydrocolloids",
+"url": "https://www.tateandlyle.com/our-expertise/hydrocolloid-solutions"
+},
+{
+"text": "Trends",
+"url": "https://www.tateandlyle.com/trends-insights"
+},
+{
+"text": "Experience and Enjoyment",
+"url": "https://www.tateandlyle.com/trends/experience-and-enjoyment"
+},
+{
+"text": "Plants and Progress",
+"url": "https://www.tateandlyle.com/trends/plants-and-progress"
+},
+{
+"text": "Value and Affordability",
+"url": "https://www.tateandlyle.com/trends/value-and-affordability"
+},
+{
+"text": "Convenience and Flexibility",
+"url": "https://www.tateandlyle.com/trends/convenience-and-flexibility"
+},
+{
+"text": "Health and Wellbeing",
+"url": "https://www.tateandlyle.com/trends/health-and-wellbeing"
+},
+{
+"text": "Responsible and Transparent Choices",
+"url": "https://www.tateandlyle.com/trends/responsible-and-transparent-choices"
+},
+{
+"text": "Trend Centre",
+"url": "https://www.tateandlyle.com/trends-insights"
+},
+{
+"text": "Innovation Hub",
+"url": "https://www.tateandlyle.com/partner-us/open-innovation"
+},
+{
+"text": "Open Innovation",
+"url": "https://www.tateandlyle.com/partner-us/open-innovation"
+},
+{
+"text": "Prototype Pantry",
+"url": "https://www.tateandlyle.com/prototype-pantry-tate-lyle"
+},
+{
+"text": "NUTRITION CENTRE",
+"url": "https://www.tateandlyle.com/nutrition-centre"
+},
+{
+"text": "RESEARCH",
+"url": "https://www.tateandlyle.com/nutrition-centre/our-research"
+},
+{
+"text": "Education",
+"url": "https://www.tateandlyle.com/nutrition-centre/education"
+},
+{
+"text": "RESOURCES",
+"url": "https://www.tateandlyle.com/nutrition-centre/our-ingredients"
+},
+{
+"text": "MEET THE TEAM",
+"url": "https://www.tateandlyle.com/nutrition-centre/nutrition-team"
+},
+{
+"text": "Ex-vivo study on LNCS and the gut",
+"url": "https://www.tateandlyle.com/nutrition-centre/research-ex-vivo-lncs-and-gut-2023"
+},
+{
+"text": "New clinical evidence supporting healthy cognitive ageing through the gut-brain ",
+"url": "https://www.tateandlyle.com/guthealth"
+},
+{
+"text": "Fibre calculator",
+"url": "https://www.tateandlyle.com/fibre-calculator"
+},
+{
+"text": "Nutrition Centre Blog",
+"url": "https://www.tateandlyle.com/nutrition-centre/blog"
+},
+{
+"text": "Ingredient Finder",
+"url": "https://www.tateandlyle.com/search/ingredients"
+},
+{
+"text": "Clear all",
+"url": "/search/ingredients/results"
+},
+{
+"text": "Beverages",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A16"
+},
+{
+"text": "Fruit Fillings; Jams, Jellies & Fruit Spreads",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1426"
+},
+{
+"text": "Bakery and snacks",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A26"
+},
+{
+"text": "Health & Personal Care",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1436"
+},
+{
+"text": "Soups, Sauces and Dressings",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A31"
+},
+{
+"text": "Home Care",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1406"
+},
+{
+"text": "Dairy",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A11"
+},
+{
+"text": "Confectionery",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A396"
+},
+{
+"text": "Meat & Seafood",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1441"
+},
+{
+"text": "Meat Alternatives",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1421"
+},
+{
+"text": "Oral Care",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1411"
+},
+{
+"text": "Nutrition",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1381"
+},
+{
+"text": "Animal Feed",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1431"
+},
+{
+"text": "Personal Care",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1396"
+},
+{
+"text": "Pharmaceutical",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1446"
+},
+{
+"text": "Oilfield Drilling",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1451"
+},
+{
+"text": "Industrial",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=applications%3A1416"
+},
+{
+"text": "Transparency",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=trends_solutions%3A266"
+},
+{
+"text": "Plant-based",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=trends_solutions%3A816"
+},
+{
+"text": "Sugar reduction",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=trends_solutions%3A811"
+},
+{
+"text": "Gut health",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=trends_solutions%3A806"
+},
+{
+"text": "Better-for-you snacking",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=trends_solutions%3A941"
+},
+{
+"text": "Sugar and calorie reduction",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=trends_solutions%3A66"
+},
+{
+"text": "Fibre Fortification",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=trends_solutions%3A71"
+},
+{
+"text": "Adding texture",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=trends_solutions%3A76"
+},
+{
+"text": "Non-GMO alternatives",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=trends_solutions%3A671"
+},
+{
+"text": "Binder",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A1456"
+},
+{
+"text": "Dispersability",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A1471"
+},
+{
+"text": "Emulsifier",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A1461"
+},
+{
+"text": "Protein Protection",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A1476"
+},
+{
+"text": "Suspension",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A1466"
+},
+{
+"text": "Fibres",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A351"
+},
+{
+"text": "Gelling agents",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A701"
+},
+{
+"text": "Non-GMO",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A676"
+},
+{
+"text": "Speciality Flours and Proteins",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A956"
+},
+{
+"text": "Stabiliser systems",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A586"
+},
+{
+"text": "Sweeteners",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A341"
+},
+{
+"text": "Texturants",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A346"
+},
+{
+"text": "Thickeners",
+"url": "https://www.tateandlyle.com/search/ingredients/results?f%5B0%5D=types%3A696"
+},
+{
+"text": "Contact Us",
+"url": "https://www.tateandlyle.com/contact-us"
+},
+{
+"text": "search",
+"url": "https://www.tateandlyle.com/search"
+},
+{
+"text": "Our Expertise",
+"url": "https://www.tateandlyle.com/our-expertise"
+},
+{
+"text": "Partner with us",
+"url": "https://www.tateandlyle.com/partner-us"
+},
+{
+"text": "Trends & Insights",
+"url": "https://www.tateandlyle.com/trends-insights"
+},
+{
+"text": "Investors",
+"url": "https://www.tateandlyle.com/investors-hub"
+},
+{
+"text": "PURPOSE",
+"url": "https://www.tateandlyle.com/purpose"
+},
+{
+"text": "About us",
+"url": "https://www.tateandlyle.com/about-us"
+},
+{
+"text": "News",
+"url": "https://www.tateandlyle.com/articles/all"
+},
+{
+"text": "Contact us",
+"url": "https://www.tateandlyle.com/contact-us"
+},
+{
+"text": "",
+"url": "#"
+},
+{
+"text": "Previous",
+"url": "#fullWidthCarousel"
+},
+{
+"text": "Next",
+"url": "#fullWidthCarousel"
+},
+{
+"text": "Read more",
+"url": "https://www.tateandlyle.com/news/tate-lyle-plc-results-six-months-30-september-2026"
+},
+{
+"text": "Read more",
+"url": "https://www.tateandlyle.com/news/tate-lyle-and-bioharvest-reach-key-milestone-next-generation-sweetener-development-programme"
+},
+{
+"text": "Read more",
+"url": "https://www.tateandlyle.com/news/tate-lyle-named-time-and-statista-s-world-s-best-companies-2026-list"
+},
+{
+"text": "Read more",
+"url": "https://www.tateandlyle.com/news/tate-lyle-strengthens-climate-ambition-updated-science-based-targets-reduce-greenhouse-gas"
+},
+{
+"text": "Learn more",
+"url": "https://go.tateandlyle.com/fibre-formulation-metabolic-health-report-homepage?utm_source=house-ad&utm_medium=ha&utm_campaign="
+},
+{
+"text": "Read more",
+"url": "https://www.tateandlyle.com/news/new-tool-measuring-synbiotic-synergy-potential-could-shape-next-wave-food-and-drink-innovation"
+},
+{
+"text": "Read more",
+"url": "https://www.tateandlyle.com/important-disclaimer"
+},
+{
+"text": "Read now",
+"url": "https://www.tateandlyle.com/news/new-clinical-evidence-helps-explain-how-soluble-corn-fibre-may-support-cognitive-function"
+},
+{
+"text": "Find an ingredient",
+"url": "https://www.tateandlyle.com/search/ingredients?active=0&field=field_left_link"
+},
+{
+"text": "Contact us",
+"url": "https://www.tateandlyle.com/contact-us?active=0&field=field_right_link"
+},
+{
+"text": "Sweetening",
+"url": "/our-expertise/sweetening"
+},
+{
+"text": "Discover our Sweetening Expertise",
+"url": "https://www.tateandlyle.com/our-expertise/sweetening"
+},
+{
+"text": "Mouthfeel",
+"url": "/our-expertise/mouthfeel"
+},
+{
+"text": "Discover our Mouthfeel Expertise",
+"url": "https://www.tateandlyle.com/our-expertise/mouthfeel"
+},
+{
+"text": "Fortification",
+"url": "/our-expertise/fortification"
+},
+{
+"text": "Discover our Fortification Expertise",
+"url": "https://www.tateandlyle.com/our-expertise/fortification"
+},
+{
+"text": "GLP-1 Reformulation",
+"url": "https://www.tateandlyle.com/our-expertise/glp-1-and-beyond"
+},
+{
+"text": "Beverages",
+"url": "/our-expertise/beverage-ingredient-solutions"
+},
+{
+"text": "Learn more",
+"url": "https://www.tateandlyle.com/our-expertise/beverage-ingredient-solutions"
+},
+{
+"text": "Dairy",
+"url": "/our-expertise/dairy-ingredient-solutions"
+},
+{
+"text": "Learn more",
+"url": "https://www.tateandlyle.com/our-expertise/dairy-ingredient-solutions"
+},
+{
+"text": "Soups, sauces and dressings",
+"url": "/our-expertise/soups-sauces-dressings-solutions"
+},
+{
+"text": "Learn more",
+"url": "https://www.tateandlyle.com/our-expertise/soups-sauces-dressings-solutions"
+},
+{
+"text": "Bakery and snacks",
+"url": "/our-expertise/bakery-snack-solutions"
+},
+{
+"text": "Learn more",
+"url": "https://www.tateandlyle.com/our-expertise/bakery-snack-solutions"
+},
+{
+"text": "Personal Care",
+"url": "https://www.tateandlyle.com/our-expertise/personal-and-household-care"
+},
+{
+"text": "Household Care",
+"url": "https://www.tateandlyle.com/our-expertise/personal-and-household-care"
+},
+{
+"text": "",
+"url": "/news/tate-lyle-s-customer-innovation-and-collaboration-centre-shanghai-has-been-recognised-shanghai"
+},
+{
+"text": "Our Customer innovation and Collaboration Centre and office in Shanghai, China, ",
+"url": "/news/tate-lyle-s-customer-innovation-and-collaboration-centre-shanghai-has-been-recognised-shanghai"
+},
+{
+"text": "Tate & Lyle\u2019s Customer Innovation and Collaboration Centre in Shanghai has been ",
+"url": "/news/tate-lyle-s-customer-innovation-and-collaboration-centre-shanghai-has-been-recognised-shanghai"
+},
+{
+"text": "To read more about the article click here",
+"url": "/news/tate-lyle-s-customer-innovation-and-collaboration-centre-shanghai-has-been-recognised-shanghai"
+},
+{
+"text": "",
+"url": "/news/circularity-action"
+},
+{
+"text": "Making the most of precious natural resources has never been more important.",
+"url": "/news/circularity-action"
+},
+{
+"text": "Circularity in action",
+"url": "/news/circularity-action"
+},
+{
+"text": "To read more about the article click here",
+"url": "/news/circularity-action"
+},
+{
+"text": "",
+"url": "/news/helping-pladis-develop-npd-first-mcvitie-s-penguin"
+},
+{
+"text": "The rise of better-for-you snacking Consumers are becoming more selective about ",
+"url": "/news/helping-pladis-develop-npd-first-mcvitie-s-penguin"
+},
+{
+"text": "Helping pladis develop an \u2018NPD first\u2019 for McVitie\u2019s Penguin",
+"url": "/news/helping-pladis-develop-npd-first-mcvitie-s-penguin"
+},
+{
+"text": "To read more about the article click here",
+"url": "/news/helping-pladis-develop-npd-first-mcvitie-s-penguin"
+},
+{
+"text": "",
+"url": "/news/tate-lyle-plc-results-six-months-30-september-2026"
+},
+{
+"text": "Strong strategic execution with return to top-line growth, H1 performance in-lin",
+"url": "/news/tate-lyle-plc-results-six-months-30-september-2026"
+},
+{
+"text": "Tate & Lyle PLC: Results for the six months to 30 September 2026",
+"url": "/news/tate-lyle-plc-results-six-months-30-september-2026"
+},
+{
+"text": "To read more about the article click here",
+"url": "/news/tate-lyle-plc-results-six-months-30-september-2026"
+},
+{
+"text": "",
+"url": "/news/meet-tate-lyle-gulfood-manufacturing-2026"
+},
+{
+"text": "Join Tate & Lyle in Dubai from 3\u20135 November to connect with our team and discuss",
+"url": "/news/meet-tate-lyle-gulfood-manufacturing-2026"
+},
+{
+"text": "Meet Tate & Lyle at Gulfood Manufacturing 2026",
+"url": "/news/meet-tate-lyle-gulfood-manufacturing-2026"
+},
+{
+"text": "To read more about the article click here",
+"url": "/news/meet-tate-lyle-gulfood-manufacturing-2026"
+},
+{
+"text": "",
+"url": "/news/what-does-innovate-today-nourish-tomorrow-actually-look-practice"
+},
+{
+"text": "This World Food Day, the Food and Agriculture Organisation's (FAO) theme \u2018 Innov",
+"url": "/news/what-does-innovate-today-nourish-tomorrow-actually-look-practice"
+},
+{
+"text": "What does \"Innovate Today. Nourish Tomorrow\" actually look like in practice?",
+"url": "/news/what-does-innovate-today-nourish-tomorrow-actually-look-practice"
+},
+{
+"text": "To read more about the article click here",
+"url": "/news/what-does-innovate-today-nourish-tomorrow-actually-look-practice"
+},
+{
+"text": "",
+"url": "/news/tate-lyle-and-bioharvest-reach-key-milestone-next-generation-sweetener-development-programme"
+},
+{
+"text": "Progress demonstrates that BioHarvest\u2019s Botanical Synthesis\u2122 platform is capable",
+"url": "/news/tate-lyle-and-bioharvest-reach-key-milestone-next-generation-sweetener-development-programme"
+},
+{
+"text": "Tate & Lyle and BioHarvest reach key milestone in next-generation sweetener deve",
+"url": "/news/tate-lyle-and-bioharvest-reach-key-milestone-next-generation-sweetener-development-programme"
+},
+{
+"text": "To read more about the article click here",
+"url": "/news/tate-lyle-and-bioharvest-reach-key-milestone-next-generation-sweetener-development-programme"
+},
+{
+"text": "",
+"url": "/news/fibres-new-frontier-what-gut-brain-connection-means-cognitive-health-mood-and-sleep"
+},
+{
+"text": "Emerging research suggests that fibre's impact extends far beyond the digestive ",
+"url": "/news/fibres-new-frontier-what-gut-brain-connection-means-cognitive-health-mood-and-sleep"
+},
+{
+"text": "Fibre's New Frontier: What the Gut-Brain Connection Means for Cognitive Health, ",
+"url": "/news/fibres-new-frontier-what-gut-brain-connection-means-cognitive-health-mood-and-sleep"
+},
+{
+"text": "To read more about the article click here",
+"url": "/news/fibres-new-frontier-what-gut-brain-connection-means-cognitive-health-mood-and-sleep"
+},
+{
+"text": "",
+"url": "/news/solving-tomorrows-challenges-today-how-tate-lyle-helps-food-manufacturers-boost-productivity"
+},
+{
+"text": "By Venitia Sequeira, Head of Category Development, Bakery, Soups, Sauces and Dre",
+"url": "/news/solving-tomorrows-challenges-today-how-tate-lyle-helps-food-manufacturers-boost-productivity"
+},
+{
+"text": "Solving tomorrow's challenges today: How Tate & Lyle helps food manufacturers bo",
+"url": "/news/solving-tomorrows-challenges-today-how-tate-lyle-helps-food-manufacturers-boost-productivity"
+},
+{
+"text": "To read more about the article click here",
+"url": "/news/solving-tomorrows-challenges-today-how-tate-lyle-helps-food-manufacturers-boost-productivity"
+},
+{
+"text": "See all news",
+"url": "/articles/all"
+},
+{
+"text": "Icon-White-Atom",
+"url": "/content/icon-white-atom"
+},
+{
+"text": "Visit the Trend Centre",
+"url": "https://www.tateandlyle.com/trends-insights"
+},
+{
+"text": "Soups, Sauces and Dressings",
+"url": "https://www.tateandlyle.com/our-expertise/soups-sauces-dressings-solutions"
+},
+{
+"text": "Personal care",
+"url": "https://www.tateandlyle.com/applications/personal-care/oral-skin-hair-care-nature-based-ingredients"
+},
+{
+"text": "Household care",
+"url": "https://www.tateandlyle.com/applications/household-care/cleaners-air-fresheners-fabric-care-nature-based-ingredients"
+},
+{
+"text": "Industrial",
+"url": "https://www.tateandlyle.com/applications/industrial/biopolymer-solutions-construction-oilfield-drilling"
+},
+{
+"text": "Advanced search filters",
+"url": "https://www.tateandlyle.com/search/ingredients"
+},
+{
+"text": "Our expertise",
+"url": "https://www.tateandlyle.com/our-expertise"
+},
+{
+"text": "Ingredient finder",
+"url": "https://www.tateandlyle.com/search/ingredients"
+},
+{
+"text": "For suppliers",
+"url": "https://www.tateandlyle.com/working-our-suppliers"
+},
+{
+"text": "Accessibility",
+"url": "https://www.tateandlyle.com/accessibility"
+},
+{
+"text": "Anti-Slavery Statement",
+"url": "https://www.tateandlyle.com/anti-slavery-statement"
+},
+{
+"text": "Cookie policy",
+"url": "https://www.tateandlyle.com/cookie-policy"
+},
+{
+"text": "Privacy policy",
+"url": "https://www.tateandlyle.com/your-privacy"
+},
+{
+"text": "Search the site",
+"url": "https://www.tateandlyle.com/search"
+},
+{
+"text": "Sitemap",
+"url": "https://www.tateandlyle.com/sitemap"
+},
+{
+"text": "Terms and conditions",
+"url": "https://www.tateandlyle.com/terms-and-conditions"
+},
+{
+"text": "",
+"url": "https://www.linkedin.com/company/tate-&-lyle"
+},
+{
+"text": "",
+"url": "https://www.twitter.com/tateandlyleplc"
+},
+{
+"text": "",
+"url": "https://www.facebook.com/TateandLyleCommunity"
+},
+{
+"text": "",
+"url": "https://www.youtube.com/channel/UC_Nv8EiSXaA5FOm7vCaKRWg"
+}
+]
+}
