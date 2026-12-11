@@ -124,6 +124,7 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-11 | Products found on a company's website: one already in Mendel is linked at once; a new one is gated by the class tree like GRAS (plan A: ≥ 0.70 in an existing class added, 0.40–0.70 or a proposed class to a review queue on `/maintenance`, < 0.40 ignored); links are `found_by 'company_profile'` with the page as evidence; one web search fallback when the site names none | Your call (plan A): the tree decides what gets tracked; existing products are already tracked |
 | 2026-12-11 | A newsroom found during profiling is only suggested (`companies.suggested_newsroom_url`), followed on a click | A wrong newsroom floods the feed; same rule as Find |
 | 2026-12-11 | Product find-or-create (CID / alias), the tree decision and the review class choice are shared modules (`product-match.ts`, `product-classes/decide.ts`, `product-classes/review-class.ts`) used by GRAS and company profiles | One matching and gating rule for every way products enter |
+| 2026-12-11 | The day a product is added to Mendel (`product_ideas.created_at`) is an activity: it counts toward last activity and is an "Added to Mendel" timeline entry naming what added it (the source, GRAS notice or company-website link recorded within 10 minutes of creation) | Your call: products from GRAS notices and company sites have no sources, so they showed no activity |
 
 ## Working with me
 

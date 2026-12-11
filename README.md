@@ -198,7 +198,10 @@ notices included, so a later GRAS check or extraction can add it again.
   hand needs a URL to a page showing its role, shown as its evidence.
 - **Activity:** every source that mentions the product, newest first. Each
   shows its date, its signal tag and what it said about the product. Filter
-  by signal.
+  by signal. An **Added to Mendel** entry marks the day the product was
+  added and what added it (a source, a GRAS notice or a company's website);
+  that day also counts as the product's latest activity when nothing newer
+  exists.
 
 ### Source page (`/source/[id]`)
 

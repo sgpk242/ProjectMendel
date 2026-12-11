@@ -28,7 +28,7 @@ import {
   PRODUCTION_METHOD_DEFINITIONS,
   PRODUCTION_METHOD_LABELS,
 } from '@/lib/constants';
-import { activityDate, sortActivity } from '@/lib/product-activity';
+import { activityDate, addedEvent, latestDate, sortActivity, type AddedEvent } from '@/lib/product-activity';
 import { normalizeName } from '@/lib/pubchem';
 import { refreshReference } from '@/lib/product-reference';
 import {
@@ -92,6 +92,8 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
     loadProductClasses(supabase, id),
   ]);
   const market = summarizeMarket(intel.estimates);
+  const added = await loadAddedEvent(supabase, id, product.created_at, references);
+  const lastActivity = latestDate([references[0] ? activityDate(references[0]) : null, added.date]);
 
   // Look the description up on first visit and cache it. null = never looked
   // up; '' = looked up, nothing found. A wrong one is replaced with Refresh.
@@ -183,10 +185,10 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
           <dt className="text-xs text-muted">Sources · last activity</dt>
           <dd className="mt-0.5">
             {references.length}
-            {references.length > 0 ? (
+            {lastActivity ? (
               <span className="text-muted">
                 {' · '}
-                {new Date(`${activityDate(references[0])}T00:00:00`).toLocaleDateString('en-US', {
+                {new Date(`${lastActivity}T00:00:00`).toLocaleDateString('en-US', {
                   month: 'short',
                   day: 'numeric',
                   year: 'numeric',
@@ -473,7 +475,7 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
 
       <div className="mt-6">
         <h2 className="text-base font-semibold tracking-tight text-muted">Activity</h2>
-        <ActivityTimeline items={references} />
+        <ActivityTimeline items={references} added={added} />
       </div>
     </PageShell>
   );
@@ -483,7 +485,7 @@ async function loadProduct(supabase: Supabase, id: string) {
   const { data, error } = await supabase
     .from('product_ideas')
     .select(
-      'id, name, notes, interest_rating, reference_extract, reference_url, reference_source, market, molecule_class, product_name_pinned, research_status, research_error, researched_at',
+      'id, name, notes, interest_rating, reference_extract, reference_url, reference_source, market, molecule_class, product_name_pinned, research_status, research_error, researched_at, created_at',
     )
     .eq('id', id)
     .maybeSingle();
@@ -535,6 +537,43 @@ async function loadMarketIntel(supabase: Supabase, productId: string) {
     applications: applications.data ?? [],
     sourceTitles: new Map((titles.data ?? []).map((s) => [s.id, s.title || s.url])),
   };
+}
+
+/**
+ * The day the product was added to Mendel and what added it: the source,
+ * GRAS notice or company-website link recorded at that moment. GRAS notices
+ * are skipped on a database without migration 024.
+ */
+async function loadAddedEvent(
+  supabase: Supabase,
+  productId: string,
+  createdAt: string,
+  references: { id: string; title: string | null; captured_at: string }[],
+): Promise<AddedEvent> {
+  const [notices, siteLinks] = await Promise.all([
+    supabase.from('gras_notices').select('grn, notifier, first_seen_at').eq('product_idea_id', productId),
+    supabase
+      .from('product_companies')
+      .select('company_id, created_at')
+      .eq('product_idea_id', productId)
+      .eq('found_by', 'company_profile'),
+  ]);
+  const companyIds = [...new Set((siteLinks.data ?? []).map((l) => l.company_id))];
+  const { data: companies } = companyIds.length
+    ? await supabase.from('companies').select('id, name').in('id', companyIds)
+    : { data: [] as { id: string; name: string }[] };
+  const companyName = new Map((companies ?? []).map((c) => [c.id, c.name]));
+
+  return addedEvent(createdAt, [
+    ...references.map((r) => ({ kind: 'source' as const, at: r.captured_at, sourceId: r.id, title: r.title })),
+    ...(notices.data ?? []).map((n) => ({ kind: 'gras' as const, at: n.first_seen_at, grn: n.grn, notifier: n.notifier })),
+    ...(siteLinks.data ?? []).map((l) => ({
+      kind: 'company' as const,
+      at: l.created_at,
+      companyId: l.company_id,
+      companyName: companyName.get(l.company_id) ?? 'a company',
+    })),
+  ]);
 }
 
 async function loadAliases(supabase: Supabase, productId: string) {

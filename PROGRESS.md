@@ -119,6 +119,9 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Refresh profile** on any company page re-reads the site. **Edit** sets description or headquarters by hand; hand edits are never replaced.
   - **Shared code:** product find-or-create (`src/lib/product-match.ts`), the tree decision (`decideByTree`) and the review class choice are now shared with the GRAS scraper.
   - **Not yet tested live:** no Jina or Groq key here. Page picking is tested against the Tate & Lyle and ADM homepages saved on 2026-12-11.
+- **Being added to Mendel is an activity:** products added from a GRAS notice or a company's website have no sources, so they showed no "last activity". Now the day a product was added counts:
+  - `/products` "Last activity" and the product page's "Sources · last activity" take the later of the newest source and the day it was added;
+  - the product page's Activity timeline has an **Added to Mendel** entry, placed by date, saying what added it: the FDA GRAS notice (GRN link and notifier), the company's website, or the source; "added by hand" otherwise.
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.

@@ -7,6 +7,7 @@ import { loadClassMap } from '@/lib/product-classes/store';
 import { descendantIds } from '@/lib/product-classes/tree';
 import { summarizeMarket, type EstimateRow } from '@/lib/research/market-summary';
 import type { ProductClassOption, ProductRow } from '@/lib/products-table';
+import { latestDate } from '@/lib/product-activity';
 import { loadAll } from '@/lib/supabase/load-all';
 import { QueryError, isMissingSchemaError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
@@ -70,7 +71,7 @@ async function loadRows(supabase: Supabase): Promise<ProductRow[]> {
     loadAll((from, to) =>
       supabase
         .from('product_ideas')
-        .select('id, name, interest_rating, market, molecule_class, researched_at')
+        .select('id, name, interest_rating, market, molecule_class, researched_at, created_at')
         .order('name')
         .range(from, to),
     ),
@@ -128,7 +129,8 @@ async function loadRows(supabase: Supabase): Promise<ProductRow[]> {
       sourceCount: productLinks.length,
       supplierCount: roles.filter((r) => r === 'supplier').length,
       buyerCount: roles.filter((r) => r === 'buyer').length,
-      lastActivity: dates.length > 0 ? dates.sort().at(-1)! : null,
+      // Being added to Mendel counts as activity (products from GRAS notices or company sites have no sources).
+      lastActivity: latestDate([...dates, p.created_at]),
       marketMinUsdM: market?.current?.min ?? null,
       marketMaxUsdM: market?.current?.max ?? null,
       cagrMin: market?.cagr?.min ?? null,
