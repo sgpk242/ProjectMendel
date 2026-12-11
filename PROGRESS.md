@@ -153,7 +153,6 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
 4. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
    - **link theses to products**, and "New thesis about this product";
    - **watch a product:** one click creates a Commercial feed query for its names;
-   - **curation:** delete or add a market estimate; edit or remove a production route; edit the description; "Same as…" manual merge.
 
    Then:
    - **company pages, remaining:** notes on a company (the page itself is done);
@@ -171,6 +170,8 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
 9. **Chat** with citations (currently a stub).
 
 ## Open questions
+
+(2026-12-11: product page curation ideas dropped at your call: editing market estimates, production routes and descriptions, and "Same as…" merge.)
 
 Reviewed with you on 2026-12-10. Closed since then: the `/maintenance` live run (all steps work, now numbered Step 1–5), Commercial feed results, the post-020 steps, and network access for OpenAlex and Wikipedia in the cloud environment (both allowed and reachable).
 
