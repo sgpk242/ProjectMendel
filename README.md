@@ -207,6 +207,10 @@ The home for competitor tracking.
   research, with the products it supplies, buys or develops (each linked to
   its product page). Search by company or product name, and filter by role.
   De-listed products are left out.
+- **Following / All companies:** follow the companies you track with
+  ☆ Follow (here or on the company's page; separate from following its
+  newsroom), then switch the directory between **Following** and **All
+  companies**.
 - **Company pages:** click a company's name (here, or under Suppliers and
   buyers on a product page) to open its page. It shows the newsroom (follow,
   run, latest posts with signal tags), products by role with evidence, and
@@ -221,7 +225,8 @@ The home for competitor tracking.
   - Each followed newsroom shows whether it's read through RSS or the page,
     when it last ran, **▶ Run** and **Unfollow**. A run says "No posts
     found" when the page or feed has no posts it can recognise, and "No new
-    posts" when everything was seen before.
+    posts" when everything was seen before. "No posts found" also says why:
+    how many links the page had and why they were left out.
   - Tick "Followed newsrooms" to list only those companies.
 - **Planned:** a GRAS notice scraper, a patent scraper, and a competitor
   sitemap monitor that flags new, removed or changed pages as possible signs
@@ -317,7 +322,11 @@ and snippet.
 one was found at follow time (`feed_queries.feed_url`); otherwise they read
 the page with Jina Reader. From the page they take article links on the
 company's site or a press-release wire, leaving out navigation, listing pages
-and files. Each post's date comes from its URL or the text beside the link.
+and files. Links may span several lines (a whole card), and Jina's links
+summary is added so links missing from its page text are still seen. Each
+post's date comes from a full date in its URL, else the date written in or
+beside the link ("08 October 2026", "12/10/2026" read month-first unless the
+page writes day-first), else the URL's year and month.
 `selectNewPosts` keeps posts not in `feed_queries.seen_urls`; the first read
 keeps only those dated in the last 180 days. A run that finds no posts at all
 reports "No posts found" (`emptyNewsrooms` in the run outcome).
