@@ -106,6 +106,7 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-11 | A supplier / buyer / developer added by hand on a product page requires an evidence URL (a page showing its role), stored as `product_companies.evidence_url` | Every company entry should carry evidence, like those found by ingest and research |
 | 2026-12-11 | Patent scraper added to the roadmap after the GRAS scraper | Patent filings signal what competitors are working on |
 | 2026-12-11 | Newsroom cards with an empty overlay link are read from the lines below the link; a date written beside a post beats a date inside its title or slug words (only a /YYYY/MM/DD/ path date beats it); a newsroom address that redirects to the home page is refused at follow time | Tate & Lyle posts came out undated (dropped on the first read), and "Results … 30 September" / "Release results on November 3" took the wrong date |
+| 2026-12-11 | A newsroom page read with no dated posts is read once more with `X-No-Cache` and `X-Timeout: 30`; outside the newsroom's own path, a link needs a 4-word slug, digits or a news-section parent to count as a post | ADM's investor site loads its list by JavaScript and Jina sometimes captured it before it loaded; its menu pages passed as posts |
 
 ## Working with me
 

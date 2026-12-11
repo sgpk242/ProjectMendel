@@ -18,6 +18,7 @@ import {
   newsroomPageFor,
   redirectsToHomepage,
   parseFeed,
+  readListing,
   readNewsroom,
   selectNewPosts,
   SEEN_URLS_CAP,
@@ -436,6 +437,58 @@ describe('real newsroom pages', () => {
       title: 'ADM to Release Third Quarter Financial Results on November 3, 2026',
       publishedDate: '2026-10-06',
     });
+  });
+});
+
+describe('newsrooms that load their list with JavaScript', () => {
+  const today = new Date('2026-12-11T12:00:00Z');
+  const jina = (name: string) => {
+    const dir = join(__dirname, '__fixtures__');
+    return {
+      code: 200,
+      data: {
+        content: readFileSync(join(dir, `${name}.jina.md`), 'utf8'),
+        links: JSON.parse(readFileSync(join(dir, `${name}.links.json`), 'utf8')) as unknown,
+      },
+    };
+  };
+
+  it('a read taken before the list loaded yields no posts (menu links are not posts)', () => {
+    const { posts } = analyzeListing(fixture('adm-investors-news-unloaded'), 'https://investors.adm.com/news/', today);
+    expect(posts).toEqual([]);
+  });
+
+  it('reads again, waiting and skipping the cache, when the first read has no dated posts', async () => {
+    vi.stubEnv('JINA_API_KEY', 'test-key');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(jina('adm-investors-news-unloaded'))))
+      .mockResolvedValueOnce(new Response(JSON.stringify(jina('adm-investors-news'))));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const { posts, note } = await readListing('https://investors.adm.com/news/', today);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock.mock.calls[0][1].headers['X-No-Cache']).toBeUndefined();
+      expect(fetchMock.mock.calls[1][1].headers).toMatchObject({ 'X-No-Cache': 'true', 'X-Timeout': '30' });
+      expect(posts.length).toBeGreaterThanOrEqual(25);
+      expect(note).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('reads once when the first read has dated posts', async () => {
+    vi.stubEnv('JINA_API_KEY', 'test-key');
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(jina('adm-investors-news'))));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      await readListing('https://investors.adm.com/news', today);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });
 

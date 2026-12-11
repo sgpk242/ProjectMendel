@@ -334,6 +334,8 @@ read month-first unless the page writes day-first), else a date in the URL
 or the title. A date inside the title or slug ("Results on November 3, 2026")
 is what the post is about, so the written date wins over it. Once a page
 dates its posts, undated links outside those posts' sections are dropped.
+A read with no dated posts (a list loaded by JavaScript, captured before it
+appeared) is read once more without Jina's cache, waiting up to 30 seconds.
 Real pages are kept as test fixtures in `src/lib/feed/__fixtures__/`.
 `selectNewPosts` keeps posts not in `feed_queries.seen_urls`; the first read
 keeps only those dated in the last 180 days. A run that finds no posts at all

@@ -72,6 +72,7 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Fewer stray links:** once a page dates its posts, undated links outside those posts' sections are dropped. `/news/default.aspx` (the listing itself) and one-word pages under the newsroom ("CustomModules") are no longer posts. Two-word slugs under `/news/` (e.g. `/news/circularity-action`) are.
   - **Homepage redirects:** following an address that redirects to the company's home page is refused, with a hint to paste the News or Press releases page. Find skips usual paths that do this (Tate & Lyle's `/news` does).
   - **First read with undated posts:** it now says "No new posts. Note: found N posts, M without a readable date…" instead of a bare "No new posts".
+- **Newsrooms that load their list with JavaScript (ADM's investor site):** Jina Reader sometimes captured the page before the list appeared, so a read had menu links only ("found 4 posts, 4 without a readable date"). Now, when a read has no dated posts, the page is read once more without Jina's cache and with a 30-second wait; the waited read came back complete 3 times out of 3. Menu pages outside the newsroom's path ("board-of-directors", "investor-email-alerts") are no longer taken as posts.
 - **Companies added by hand need a URL:** on a product page, "Add company" requires an evidence URL (a page showing the company supplies, buys or develops the product). It shows as the entry's evidence link instead of "added by hand". Entries added before this keep "added by hand".
 ## Next
 

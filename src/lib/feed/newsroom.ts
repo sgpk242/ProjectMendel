@@ -317,20 +317,41 @@ export type NewsroomRead = {
  * Jina's links summary is appended to the page text, so links its markdown
  * dropped are still seen (without dates beside them).
  */
-export async function readListing(pageUrl: string): Promise<NewsroomRead> {
+export async function readListing(pageUrl: string, today: Date = new Date()): Promise<NewsroomRead> {
   const apiKey = process.env.JINA_API_KEY;
   if (!apiKey) throw new Error('JINA_API_KEY is not set');
-  const res = await fetch(`https://r.jina.ai/${pageUrl}`, {
-    headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json', 'X-With-Links-Summary': 'true' },
-  });
-  if (!res.ok) throw new Error(`Jina Reader request failed: ${res.status} ${res.statusText}`);
-  const body = (await res.json()) as { code?: number; data?: { content?: string; links?: unknown } };
-  const content = body.data?.content ?? '';
-  if (!content.trim()) throw new Error('Jina Reader returned no content for the newsroom page');
-  const markdown = `${content}\n\n${linksSummaryMarkdown(body.data?.links)}`;
-  const { posts, stats } = analyzeListing(markdown, pageUrl);
+  const read = async (wait: boolean) => {
+    const res = await fetch(`https://r.jina.ai/${pageUrl}`, {
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        Accept: 'application/json',
+        'X-With-Links-Summary': 'true',
+        // A second, slower read: skip Jina's cached copy and give the page
+        // time to load lists it fetches with JavaScript.
+        ...(wait ? { 'X-No-Cache': 'true', 'X-Timeout': String(LIST_WAIT_SECONDS) } : {}),
+      },
+    });
+    if (!res.ok) throw new Error(`Jina Reader request failed: ${res.status} ${res.statusText}`);
+    const body = (await res.json()) as { code?: number; data?: { content?: string; links?: unknown } };
+    const content = body.data?.content ?? '';
+    if (!content.trim()) throw new Error('Jina Reader returned no content for the newsroom page');
+    return analyzeListing(`${content}\n\n${linksSummaryMarkdown(body.data?.links)}`, pageUrl, today);
+  };
+  const dated = (r: { posts: NewsroomPost[] }) => r.posts.filter((p) => p.publishedDate).length;
+
+  let result = await read(false);
+  // Newsrooms that load their list after the page (investor sites on Q4,
+  // for one) are sometimes read before the list appears: no dated posts.
+  if (dated(result) === 0) {
+    const retry = await read(true).catch(() => null);
+    if (retry && (dated(retry) > 0 || retry.posts.length > result.posts.length)) result = retry;
+  }
+  const { posts, stats } = result;
   return { posts, note: posts.length === 0 ? describeEmptyListing(stats) : null };
 }
+
+/** How long the second read of a newsroom waits for the page to load. */
+const LIST_WAIT_SECONDS = 30;
 
 /** Jina's links summary ({text: url} or [[text, url]] or [{text, url}]) as markdown links. */
 export function linksSummaryMarkdown(links: unknown): string {
@@ -635,7 +656,12 @@ function isPostLink(url: URL, page: URL): boolean {
   const slugLike = words >= 3 || /\d{3,}/.test(last);
   const underNewsSection = words >= 2 && segments.length >= 2 && NEWS_SECTIONS.has(segments.at(-2)!);
   // Under the newsroom's path, a one-word page ("CustomModules") is site machinery, not a post.
-  return (underNewsroom && (words >= 2 || /\d/.test(last))) || slugLike || underNewsSection;
+  if (underNewsroom) return words >= 2 || /\d/.test(last);
+  if (underNewsSection) return true;
+  // Elsewhere on a site whose newsroom has its own path, three-word pages are
+  // usually menus ("board-of-directors", "investor-email-alerts").
+  if (pagePath !== '') return words >= 4 || /\d{3,}/.test(last);
+  return slugLike;
 }
 
 /** Same registrable domain, roughly: the last two labels (three under a two-letter ccTLD's co/com/ac…). */
