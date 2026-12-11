@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import Groq from 'groq-sdk';
 
 import { findOrCreateCompanies, normalizeCompanyName } from '@/lib/companies';
+import type { IntelOrigin } from '@/lib/constants';
 import { searchJina } from '@/lib/feed/jina-search';
 import { fetchPubChemUses, normalizeName } from '@/lib/pubchem';
 import type { Database } from '@/lib/types/database';
@@ -282,7 +283,7 @@ type CompanyLink = {
   evidenceUrl: string | null;
   sourceId: string | null;
   quote: string | null;
-  foundBy: 'ingest' | 'research' | 'manual';
+  foundBy: IntelOrigin;
 };
 
 /** Link companies to a product, creating companies as needed. Existing links are kept. */
@@ -328,7 +329,7 @@ type ApplicationLink = {
   evidenceUrl: string | null;
   sourceId: string | null;
   quote: string | null;
-  foundBy: 'ingest' | 'research' | 'manual';
+  foundBy: IntelOrigin;
 };
 
 /** Add applications to a product. Existing ones (same normalized text) are kept. */

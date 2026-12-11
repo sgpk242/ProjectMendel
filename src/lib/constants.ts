@@ -224,8 +224,18 @@ export const APPLICATION_CATEGORY_LABELS: Record<ApplicationCategory, string> = 
 };
 
 /** Where a supplier, buyer or application came from (`intel_origin` enum). */
-export const INTEL_ORIGINS = ['ingest', 'research', 'manual'] as const;
+export const INTEL_ORIGINS = ['ingest', 'research', 'manual', 'gras'] as const;
 export type IntelOrigin = (typeof INTEL_ORIGINS)[number];
+
+/** What a GRAS notice matched (`gras_match` enum). */
+export const GRAS_MATCHES = ['company', 'family', 'none'] as const;
+export type GrasMatch = (typeof GRAS_MATCHES)[number];
+
+export const GRAS_MATCH_LABELS: Record<GrasMatch, string> = {
+  company: 'Your company',
+  family: 'Product family',
+  none: 'Not tracked',
+};
 
 // ---------------------------------------------------------------------------
 // Funding opportunities

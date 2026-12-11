@@ -74,6 +74,15 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **First read with undated posts:** it now says "No new posts. Note: found N posts, M without a readable date…" instead of a bare "No new posts".
 - **Newsrooms that load their list with JavaScript (ADM's investor site):** Jina Reader sometimes captured the page before the list appeared, so a read had menu links only ("found 4 posts, 4 without a readable date"). Now, when a read has no dated posts, the page is read once more without Jina's cache and with a 30-second wait; the waited read came back complete 3 times out of 3. Menu pages outside the newsroom's path ("board-of-directors", "investor-email-alerts") are no longer taken as posts.
 - **Companies added by hand need a URL:** on a product page, "Add company" requires an evidence URL (a page showing the company supplies, buys or develops the product). It shows as the entry's evidence link instead of "added by hand". Entries added before this keep "added by hand".
+- **GRAS notice scraper** (024), on Competitive Intelligence: **Check GRAS notices** reads page 1 of FDA's GRAS Notice Inventory (the newest 50, pending ones included) by direct fetch, then the FDA page of each notice not seen before (notifier, address, intended use, basis, notice PDF, FDA letter).
+  - **Matching:**
+    - **Your company:** the notifier is a company already in Mendel, matched on its name, with regional subsidiaries like "Novozymes North America Inc." and parenthesised cities matching the parent. The notice's product is matched by PubChem CID or alias, or created unrated. The company is linked to it as **developer**, with the FDA notice as evidence.
+    - **Product family:** an unknown notifier whose product Groq places in the same family as a rated product (e.g. 3-FL beside your 2'-FL: human milk oligosaccharides). The company and product are added, linked the same way.
+    - **Not tracked:** the notice is listed only.
+  - **Seen notices:** they aren't re-read in detail. When FDA's letter changes on the list (Pending → "FDA has no questions"), the notice is updated.
+  - **Where it shows:** every notice is listed in a GRAS notices section, with All / Matched filters, the FDA letter, and links to the company and product. Company pages show their notices. Product pages show the notifier under Developer.
+  - **Not used:** the inventory's Excel export (it returns an error page) and Jina Reader (it blocks this FDA host for anonymous use).
+  - **Not yet tested here:** the Groq family step had no live run (no Groq key in this environment). The parsers are tested against FDA pages saved on 2026-12-11.
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.
@@ -88,7 +97,7 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - nothing from navigation or category pages gets in.
 
    Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #4 exists.
-2. **GRAS notice scraper, on Competitive Intelligence:** new FDA GRAS notices (notifier, substance, intended use, FDA response), linked to products (through aliases) and companies (the notifier). Check first how the FDA GRAS Notices inventory can be fetched: a downloadable file or the web listing.
+2. **GRAS notices: live check (yours).** Click **Check GRAS notices** on Competitive Intelligence. Expect 50 notices listed: those from your companies linked, those in a family of your rated products added, and the rest "Not tracked". A second click should say "No new notices". Send any notice put in the wrong family, or a notifier that should have matched one of your companies.
    Then a **patent scraper** (added 2026-12-11): new patent filings by tracked companies and on tracked products. Settle first:
    - the source: Google Patents, USPTO or EPO;
    - matching to companies (assignee) and products (aliases);
@@ -127,4 +136,4 @@ Reviewed with you on 2026-12-10. Closed since then: the `/maintenance` live run 
 3. **Undated-page filter (ongoing, looks good so far):** if a refresh reports many "undated" skips and few new items, send the refresh line.
 4. **Listing-page filter (ongoing):** it judges by link patterns and page titles. Send any category page that still gets through. A WordPress category two levels deep (`/category/a/b/`) is let through on purpose, because GEN files real articles at `/topics/<area>/<slug>/`.
 5. **Hosting (open, no decision yet):** which Vercel plan? Several routes set `maxDuration` 300, and extraction on Groq's free tier runs well past that.
-6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions? Claude's cloud session couldn't run them either on 2026-12-11: the Docker images' download hosts aren't on the environment's network allowlist. So the 022 cases in `rls.test.sql` haven't been run yet.
+6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions? Claude's cloud session couldn't run them either on 2026-12-11: the Docker images' download hosts aren't on the environment's network allowlist. So the 022 and 024 cases in `rls.test.sql` haven't been run yet.

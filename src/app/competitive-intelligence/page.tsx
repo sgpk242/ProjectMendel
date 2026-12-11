@@ -1,4 +1,6 @@
 import { CompanyDirectory } from '@/components/competitive/company-directory';
+import { GrasNotices, type GrasNoticeRow } from '@/components/competitive/gras-notices';
+import { loadGrasNotices } from '@/lib/gras/load';
 import { PageShell } from '@/components/ui/page-shell';
 import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
 import { buildDirectory, type DirectoryCompany, type DirectoryNewsroom } from '@/lib/company-directory';
@@ -44,11 +46,6 @@ async function loadDirectory(supabase: Supabase): Promise<DirectoryCompany[]> {
 /** Tools planned for this page; each becomes a working section when built. */
 const PLANNED = [
   {
-    title: 'GRAS notice scraper',
-    description:
-      'Pulls new FDA GRAS notices (notifier, substance, intended use, FDA response) and links them to products and companies, so a competitor’s regulatory filings show up as they happen.',
-  },
-  {
     title: 'Patent scraper',
     description:
       'Tracks new patent filings by the companies you follow and on your products, so R&D direction shows up before launches do.',
@@ -75,6 +72,15 @@ export default async function CompetitiveIntelligencePage() {
     schemaError = err.message;
   }
 
+  let grasNotices: GrasNoticeRow[] = [];
+  let grasSchemaError: string | null = null;
+  try {
+    grasNotices = await loadGrasNotices(supabase);
+  } catch (err) {
+    if (!(err instanceof QueryError) || !isMissingSchemaError(err)) throw err;
+    grasSchemaError = err.message;
+  }
+
   return (
     <PageShell email={user?.email}>
       <h1 className="text-2xl font-semibold tracking-tight">Competitive Intelligence</h1>
@@ -86,6 +92,14 @@ export default async function CompetitiveIntelligencePage() {
         Follow a company&apos;s newsroom to bring its new posts into the Sources Feed.
       </p>
       {schemaError ? <SchemaBehindNotice message={schemaError} /> : <CompanyDirectory companies={companies} />}
+
+      <h2 className="mt-10 text-base font-semibold tracking-tight text-muted">GRAS notices</h2>
+      <p className="mt-1 text-sm text-muted">
+        The newest 50 notices in FDA&apos;s GRAS Notice Inventory, pending ones included. A notice from a company in
+        Mendel is recorded on that company as a developer of its product. A notice from a new company is added, company
+        and product, only when the product is in the same family as one you&apos;ve rated. The rest are listed only.
+      </p>
+      {grasSchemaError ? <SchemaBehindNotice message={grasSchemaError} /> : <GrasNotices notices={grasNotices} />}
 
       <h2 className="mt-10 text-base font-semibold tracking-tight text-muted">Planned</h2>
       <div className="mt-3 space-y-4">

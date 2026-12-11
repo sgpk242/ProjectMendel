@@ -1,12 +1,14 @@
 import Link from 'next/link';
 
 import { FollowCompanyButton } from '@/components/competitive/follow-company-button';
+import { GrasNotices, type GrasNoticeRow } from '@/components/competitive/gras-notices';
 import { NewsroomControl } from '@/components/competitive/newsroom-control';
 import { EvidenceLink } from '@/components/product/evidence-link';
 import { PageShell } from '@/components/ui/page-shell';
 import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
 import type { DirectoryNewsroom } from '@/lib/company-directory';
 import { buildCompanyProfile, type CompanyLink } from '@/lib/company-profile';
+import { loadGrasNotices } from '@/lib/gras/load';
 import {
   COMPANY_ROLE_DEFINITIONS,
   COMPANY_ROLE_LABELS,
@@ -14,7 +16,7 @@ import {
   FEED_SIGNAL_DEFINITIONS,
   FEED_SIGNAL_LABELS,
 } from '@/lib/constants';
-import { isMissingSchemaError } from '@/lib/supabase/schema-errors';
+import { QueryError, isMissingSchemaError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
 
 /** Newsroom posts shown on the page; the rest are on the Sources Feed. */
@@ -122,6 +124,14 @@ export default async function CompanyPage({ params }: PageProps<'/competitive-in
     : null;
   const posts = postsRes.data ?? [];
 
+  // Before migration 024 there are no GRAS notices; the section just stays empty.
+  let grasNotices: GrasNoticeRow[] = [];
+  try {
+    grasNotices = await loadGrasNotices(supabase, company.id);
+  } catch (err) {
+    if (!(err instanceof QueryError) || !isMissingSchemaError(err)) throw err;
+  }
+
   return (
     <PageShell email={user?.email}>
       <Link href="/competitive-intelligence" className="text-sm text-muted hover:text-accent">
@@ -214,6 +224,13 @@ export default async function CompanyPage({ params }: PageProps<'/competitive-in
             </div>
           ))}
         </div>
+      )}
+
+      {grasNotices.length > 0 && (
+        <>
+          <h2 className="mt-8 text-base font-semibold tracking-tight text-muted">GRAS notices</h2>
+          <GrasNotices notices={grasNotices} showCompanyColumn={false} />
+        </>
       )}
 
       <h2 className="mt-8 text-base font-semibold tracking-tight text-muted">Sources</h2>

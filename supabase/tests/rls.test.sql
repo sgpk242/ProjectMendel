@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(36);
+select plan(41);
 
 -- ------------------------------------------------------------- fixtures ---
 -- Inserted as the table owner, so RLS doesn't apply here.
@@ -157,6 +157,28 @@ select throws_ok(
   '23514', null, 'a search query names no company'
 );
 
+select lives_ok(
+  $$ insert into gras_notices (user_id, grn, substance, match, company_id, product_idea_id)
+     values ('11111111-1111-1111-1111-111111111111', 1375, '3-fucosyllactose', 'company',
+             'd0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000002') $$,
+  'owner can record a GRAS notice on their company and product (024)'
+);
+select throws_ok(
+  $$ insert into gras_notices (user_id, grn, substance)
+     values ('11111111-1111-1111-1111-111111111111', 1375, 'again') $$,
+  '23505', null, 'one row per GRAS notice per user'
+);
+select throws_ok(
+  $$ insert into gras_notices (user_id, grn, substance, company_id)
+     values ('11111111-1111-1111-1111-111111111111', 1374, 'x', 'd0000000-0000-0000-0000-0000000000ff') $$,
+  '42501', null, 'cannot link a GRAS notice to another user''s company'
+);
+select throws_ok(
+  $$ insert into gras_notices (user_id, grn, substance, product_idea_id)
+     values ('11111111-1111-1111-1111-111111111111', 1373, 'x', 'b0000000-0000-0000-0000-0000000000ff') $$,
+  '42501', null, 'cannot link a GRAS notice to another user''s product'
+);
+
 -- ------------------------------------------------- as the other user ---
 
 set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}';
@@ -166,6 +188,7 @@ select is((select count(*)::int from source_product_ideas), 0, 'other user sees 
 select is((select count(*)::int from product_aliases), 0, 'other user sees none of the owner''s aliases');
 select is((select count(*)::int from product_companies), 0, 'other user sees none of the owner''s suppliers and buyers');
 select is((select count(*)::int from market_estimates), 0, 'other user sees none of the owner''s market estimates');
+select is((select count(*)::int from gras_notices), 0, 'other user sees none of the owner''s GRAS notices');
 
 update source_product_ideas set context = 'hijacked';
 

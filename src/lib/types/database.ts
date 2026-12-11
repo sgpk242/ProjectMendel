@@ -735,6 +735,84 @@ export type Database = {
         Relationships: [];
       };
 
+      gras_notices: {
+        Row: {
+          id: string;
+          user_id: string;
+          grn: number;
+          substance: string;
+          intended_use: string | null;
+          basis: string | null;
+          notifier: string | null;
+          notifier_address: string | null;
+          fda_letter: string | null;
+          letter_url: string | null;
+          notice_pdf_url: string | null;
+          closure_date: string | null;
+          match: Database['public']['Enums']['gras_match'];
+          family: string | null;
+          company_id: string | null;
+          product_idea_id: string | null;
+          first_seen_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          grn: number;
+          substance: string;
+          intended_use?: string | null;
+          basis?: string | null;
+          notifier?: string | null;
+          notifier_address?: string | null;
+          fda_letter?: string | null;
+          letter_url?: string | null;
+          notice_pdf_url?: string | null;
+          closure_date?: string | null;
+          match?: Database['public']['Enums']['gras_match'];
+          family?: string | null;
+          company_id?: string | null;
+          product_idea_id?: string | null;
+          first_seen_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          grn?: number;
+          substance?: string;
+          intended_use?: string | null;
+          basis?: string | null;
+          notifier?: string | null;
+          notifier_address?: string | null;
+          fda_letter?: string | null;
+          letter_url?: string | null;
+          notice_pdf_url?: string | null;
+          closure_date?: string | null;
+          match?: Database['public']['Enums']['gras_match'];
+          family?: string | null;
+          company_id?: string | null;
+          product_idea_id?: string | null;
+          first_seen_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'gras_notices_company_id_fkey';
+            columns: ['company_id'];
+            isOneToOne: false;
+            referencedRelation: 'companies';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'gras_notices_product_idea_id_fkey';
+            columns: ['product_idea_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_ideas';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       feed_queries: {
         Row: {
           id: string;
@@ -997,7 +1075,8 @@ export type Database = {
         | 'materials_textiles'
         | 'chemicals_fuels'
         | 'other';
-      intel_origin: 'ingest' | 'research' | 'manual';
+      intel_origin: 'ingest' | 'research' | 'manual' | 'gras';
+      gras_match: 'company' | 'family' | 'none';
       market_scope: 'product' | 'category';
     };
 

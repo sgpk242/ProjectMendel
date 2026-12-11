@@ -231,9 +231,22 @@ The home for competitor tracking.
     posts" when everything was seen before. "No posts found" also says why:
     how many links the page had and why they were left out. A first read
     that found posts but couldn't date them says so.
-- **Planned:** a GRAS notice scraper, a patent scraper, and a competitor
-  sitemap monitor that flags new, removed or changed pages as possible signs
-  of internal work.
+- **GRAS notices:** **Check GRAS notices** reads the newest 50 notices in
+  FDA's GRAS Notice Inventory (pending ones included) and the FDA page of
+  each new one. Each notice is then:
+  - recorded on its company when the notifier is already in Mendel (a
+    regional subsidiary such as "Novozymes North America" counts as
+    Novozymes);
+  - added, company and product, when Groq places the product in the same
+    family as one you've rated (e.g. 3-FL beside 2'-FL);
+  - otherwise only listed.
+
+  Notifiers are linked to the product as **developer**, with the FDA notice
+  as evidence, and products created this way are unrated. Later checks
+  update FDA's letter (Pending → "FDA has no questions"). Company pages list
+  their notices.
+- **Planned:** a patent scraper, and a competitor sitemap monitor that flags
+  new, removed or changed pages as possible signs of internal work.
 
 ### Maintenance (`/maintenance`)
 
@@ -340,6 +353,26 @@ Real pages are kept as test fixtures in `src/lib/feed/__fixtures__/`.
 `selectNewPosts` keeps posts not in `feed_queries.seen_urls`; the first read
 keeps only those dated in the last 180 days. A run that finds no posts at all
 reports "No posts found" (`emptyNewsrooms` in the run outcome).
+
+### GRAS notices
+
+`src/lib/gras/` reads FDA's GRAS Notice Inventory with a direct fetch
+(`fda.ts`: the list's `#summaryTable` and each notice's `#detailTable`).
+`run.ts` (`runGrasCheck`) does the rest:
+
+- updates FDA's letter on notices seen before;
+- reads new notices' pages, four at a time;
+- matches notifiers to `companies` (`notifier.ts`: agents dropped, parent
+  names tried);
+- asks Groq for each new notice's short product name, molecule class and
+  family, in batches sized to `GROQ_TPM_LIMIT` (`family.ts`). The family
+  answer includes the rated products in the same family;
+- decides each notice's match (`match.ts`), finds or creates its product
+  (CID / alias) and company, links them as developer, and records every
+  notice in `gras_notices`.
+
+FDA pages saved as fixtures (`src/lib/gras/__fixtures__/`) keep the parsers
+honest.
 
 ### Product research
 
@@ -456,13 +489,12 @@ Done:
 - product identity (aliases, molecule categories, production routes) and
   market intel;
 - the Products page;
-- the Companies directory and followed company newsrooms;
+- the Companies directory, followed company newsrooms and FDA GRAS notices;
 - mobile capture.
 
 Next (see [`PROGRESS.md`](PROGRESS.md) for detail and open questions):
 
-1. A GRAS notice scraper on the Competitive Intelligence page, then a patent
-   scraper.
+1. A patent scraper on the Competitive Intelligence page.
 2. Product page follow-ups:
    - quick wins first: theses linked to products, "watch a product", editing
      market estimates and production routes;
