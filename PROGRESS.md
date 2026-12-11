@@ -143,20 +143,14 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - they get signal tags;
    - nothing from navigation or category pages gets in.
 
-   Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #6 exists.
-2. **GRAS notices and the class map: live check (yours).**
-   1. Run `/maintenance` Step 4 to classify your products.
-   2. Open **Product Class Tree** and check it matches your JSON.
-   3. Click **Check GRAS notices** on Competitive Intelligence. Expect: notices from your companies linked; notices confidently on the tree added (company and product); 40–70% ones under "Review GRAS notice classes" on `/maintenance`; the rest reported as "not on the tree (ignored)". A second click should report only the ignored ones again.
-
-   Send any notice added that shouldn't have been, any ignored that should have been added, and any class the review queue keeps proposing. The 40% lower cut-off was my pick; say if it should move.
+   Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #5 exists.
+2. **GRAS notices, class map and category cleanup: live checks passed** (you, 2026-12-11): products classified, GRAS check run, category cleanup done.
    Then a **patent scraper** (added 2026-12-11): new patent filings by tracked companies and on tracked products. Settle first:
    - the source: Google Patents, USPTO or EPO;
    - matching to companies (assignee) and products (aliases);
    - where it lives (Competitive Intelligence).
-3. **Category check: live check (yours).** On `/maintenance`, use **Products that look like categories** to delete "fatty acids" and "fatty alcohols" (and anything else it lists that isn't a product), and delete the 4 badged Novonesis review items. Then click **Refresh profile** on C16 Biosciences and Novonesis. The run's notes should list the families skipped, and anything added or sent to review should be specific products. Send any real product the check flags (Keep clears it) and any family that still gets through.
-4. **Add company: live check (yours).** Add 2–3 companies you don't have yet, e.g. one ingredient maker with a product catalogue and one startup with a pipeline page. Check that the description and headquarters are right and sourced, that the products found are real products of theirs (not categories or other companies' products), and where they landed (added, review on `/maintenance`, ignored per the run's "Last run" line). Send any company whose products come out empty or wrong, with its URL.
-5. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
+3. **Add company: finish the live check (yours).** Companies were added on 2026-12-11, but Groq's token limit ran out before the profiles could be checked. Once tokens reset, click **Refresh profile** on one or two and look for errors in the Last run line. Add 2–3 companies you don't have yet, e.g. one ingredient maker with a product catalogue and one startup with a pipeline page. Check that the description and headquarters are right and sourced, that the products found are real products of theirs (not categories or other companies' products), and where they landed (added, review on `/maintenance`, ignored per the run's "Last run" line). Send any company whose products come out empty or wrong, with its URL.
+4. **Product page follow-ups** (from the 2026-12-08 review). Quick wins first:
    - **link theses to products**, and "New thesis about this product";
    - **watch a product:** one click creates a Commercial feed query for its names;
    - **curation:** delete or add a market estimate; edit or remove a production route; edit the description; "Same as…" manual merge.
@@ -166,15 +160,15 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - **expert brief:** facts, uncertainties and questions to ask, copyable as Markdown;
    - **research freshness:** show "running" after a reload, a stale badge after 90 days, optional automatic re-research on new commercial signals;
    - **radar:** show the market range, growth rate and new activity.
-6. **Scheduled feed refresh.** It needs scheduled jobs, which depend on the hosting decision (open question 5).
-7. **Competitor sitemap monitor** (Competitive Intelligence): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work. Needs #6. Open design points:
+5. **Scheduled feed refresh.** It needs scheduled jobs, which depend on the hosting decision (open question 5).
+6. **Competitor sitemap monitor** (Competitive Intelligence): fetch competitors' `sitemap.xml` on a schedule and flag added, removed and changed URLs as possible signs of internal work. Needs #5. Open design points:
    - the competitor list, stored as a table;
    - how often to fetch;
    - sitemap index and `lastmod` handling;
    - how to show and triage the diffs.
-8. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds. Cheaper now that signal tags and `companies` exist.
-9. **Trend view** built on those events.
-10. **Chat** with citations (currently a stub).
+7. **Structured event extraction:** dated launches, partnerships, funding rounds, offtake and capacity announcements, and approvals, linked to companies and compounds. Cheaper now that signal tags and `companies` exist.
+8. **Trend view** built on those events.
+9. **Chat** with citations (currently a stub).
 
 ## Open questions
 
@@ -190,7 +184,7 @@ Reviewed with you on 2026-12-10. Closed since then: the `/maintenance` live run 
 3. **Undated-page filter (ongoing, looks good so far):** if a refresh reports many "undated" skips and few new items, send the refresh line.
 4. **Listing-page filter (ongoing):** it judges by link patterns and page titles. Send any category page that still gets through. A WordPress category two levels deep (`/category/a/b/`) is let through on purpose, because GEN files real articles at `/topics/<area>/<slug>/`.
 5. **Hosting (open, no decision yet):** which Vercel plan? Several routes set `maxDuration` 300, and extraction on Groq's free tier runs well past that.
-6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions? Claude's cloud session couldn't run them either on 2026-12-11: the Docker images' download hosts aren't on the environment's network allowlist. So the 022, 024 and 025 cases in `rls.test.sql` haven't been run yet.
+6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions? Claude's cloud session couldn't run them either on 2026-12-11: the Docker images' download hosts aren't on the environment's network allowlist. So the 022 and 024–029 cases in `rls.test.sql` haven't been run yet. The migrations themselves are proven by `npm run db:push` applying them to the live project; the pgTAP tests check RLS and constraints.
 7. **Deleted review notices come back (open, by design for now):** a notice deleted from the review queue is analyzed again on the next check while it's among FDA's newest 50, and will likely land in review again. If that's a nuisance, deleted notices can be remembered and skipped instead.
 8. **Product classes and merges (small, open):** merging duplicate products (`/maintenance` Step 1) keeps the survivor's classes; the absorbed product's classes are dropped, not moved. Merges normally run before classification, so this rarely matters. Say if merges should carry classes over.
 9. **Products from company websites that you delete come back (open, by design for now):** deleting one from the review queue drops it, but the next Refresh profile of that company may find it again. Same trade-off as GRAS notices (7).
