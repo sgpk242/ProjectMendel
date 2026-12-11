@@ -9,14 +9,13 @@ import { buildClassMap, type ClassMap } from './tree';
 
 type Supabase = SupabaseClient<Database>;
 
-/** The merged class map (tree.json + the user's additions) and the watched class ids. */
-export async function loadClassMap(supabase: Supabase): Promise<{ map: ClassMap; watched: Set<string> }> {
-  const [{ data: additions, error: addError }, { data: watched, error: watchError }] = await Promise.all([
-    supabase.from('product_class_additions').select('class_id, parent_id, name, examples, note, created_at').order('created_at'),
-    supabase.from('watched_product_classes').select('class_id'),
-  ]);
-  if (addError) throw new QueryError(addError);
-  if (watchError) throw new QueryError(watchError);
+/** The merged class map: tree.json plus the user's additions. */
+export async function loadClassMap(supabase: Supabase): Promise<{ map: ClassMap }> {
+  const { data: additions, error } = await supabase
+    .from('product_class_additions')
+    .select('class_id, parent_id, name, examples, note, created_at')
+    .order('created_at');
+  if (error) throw new QueryError(error);
   const map = buildClassMap(
     (additions ?? []).map((a) => ({
       classId: a.class_id,
@@ -27,7 +26,7 @@ export async function loadClassMap(supabase: Supabase): Promise<{ map: ClassMap;
       createdAt: a.created_at,
     })),
   );
-  return { map, watched: new Set((watched ?? []).map((w) => w.class_id).filter((id) => map.byId.has(id))) };
+  return { map };
 }
 
 /**

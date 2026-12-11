@@ -38,9 +38,9 @@ function formatDate(date: string): string {
 
 /**
  * FDA GRAS notices: "Check GRAS notices" reads the newest 50, and every
- * notice seen is listed with what it matched (a company you track, a
- * watched product class, or neither), its class, and whether it waits
- * for class review on /maintenance.
+ * notice tracked is listed: on a company you track, a new company added
+ * because the notice fits the product class map, or waiting for class
+ * review on /maintenance. Notices that don't fit the map aren't stored.
  */
 export function GrasNotices({ notices, showCompanyColumn = true }: { notices: GrasNoticeRow[]; showCompanyColumn?: boolean }) {
   const router = useRouter();
@@ -64,8 +64,8 @@ export function GrasNotices({ notices, showCompanyColumn = true }: { notices: Gr
     router.refresh();
   }
 
-  const shown = matchedOnly ? notices.filter((n) => n.match !== 'none') : notices;
-  const matchedCount = notices.filter((n) => n.match !== 'none').length;
+  const shown = matchedOnly ? notices.filter((n) => n.needsReview) : notices;
+  const reviewCount = notices.filter((n) => n.needsReview).length;
 
   return (
     <div className="mt-3">
@@ -94,7 +94,7 @@ export function GrasNotices({ notices, showCompanyColumn = true }: { notices: Gr
                 onClick={() => setMatchedOnly(true)}
                 className={`border-l border-border px-2.5 py-1 ${matchedOnly ? 'bg-surface-alt text-foreground' : 'text-muted'}`}
               >
-                Matched ({matchedCount})
+                Needs review ({reviewCount})
               </button>
             </div>
           )}
@@ -173,10 +173,10 @@ export function GrasNotices({ notices, showCompanyColumn = true }: { notices: Gr
                       </Link>
                     ) : (
                       <span className={`rounded px-1.5 py-0.5 font-medium ${MATCH_STYLES[n.match]}`}>
-                        {n.match === 'family' && n.family ? `Watched class: ${n.family}` : GRAS_MATCH_LABELS[n.match]}
+                        {GRAS_MATCH_LABELS[n.match]}
                       </span>
                     )}
-                    {n.classId && n.family && n.match !== 'family' && (
+                    {n.classId && n.family && (
                       <Link href={`/product-class-tree#${n.classId}`} className="mt-1 block text-muted hover:text-accent hover:underline">
                         {n.family}
                       </Link>

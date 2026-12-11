@@ -96,13 +96,13 @@ export default async function MaintenancePage() {
       <section id="gras-review" className="mt-6 rounded-lg border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold tracking-tight">Review GRAS notice classes</h2>
         <p className="mt-1 text-sm text-muted">
-          GRAS notices the model couldn&apos;t place in the{' '}
+          GRAS notices the model was 40–70% sure belong on the{' '}
           <Link href="/product-class-tree" className="text-accent hover:underline">
             Product Class Tree
-          </Link>{' '}
-          with at least 70% confidence, or for which it proposed a new class. Place each in a class, add a
-          new class to the map, or dismiss it. A notice placed in a watched class from a company you
-          don&apos;t track yet adds the company and product.
+          </Link>
+          , or for which it proposed a class the tree is missing. Approve one in a class (or add the class
+          and approve) to enter its product and company. Delete one to stop tracking it; a later GRAS
+          check may pick it up again.
         </p>
         <div className="mt-4">
           {classes ? (

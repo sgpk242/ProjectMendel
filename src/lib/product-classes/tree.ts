@@ -55,8 +55,14 @@ export type ClassMap = {
 
 export const BASE_TREE = baseTree as ClassTreeFile;
 
-/** Below this confidence a GRAS notice goes to review; a product class shows as "(uncertain)". */
+/**
+ * At or above this confidence a GRAS notice from a new company is added
+ * (company and product); a product class below it shows as "(uncertain)".
+ */
 export const CLASS_CONFIDENCE_THRESHOLD = 0.7;
+
+/** Below this a GRAS notice is ignored (not stored; analyzed again on the next check). Between the two: review. */
+export const CLASS_REVIEW_THRESHOLD = 0.4;
 
 export function flattenTree(tree: ClassTreeNode, additions: ClassAddition[] = []): ClassMap {
   const byId = new Map<string, ProductClass>();
@@ -140,20 +146,6 @@ export function descendantIds(map: ClassMap, id: string): string[] {
   };
   walk(id);
   return out;
-}
-
-/** The watched class that covers `classId`: the class itself or its nearest watched ancestor. */
-export function watchedBy(map: ClassMap, classId: string | null, watched: Set<string>): string | null {
-  if (!classId) return null;
-  const cls = map.byId.get(classId);
-  if (!cls) return null;
-  if (watched.has(cls.id)) return cls.id;
-  for (const id of [...cls.ancestorIds].reverse()) if (watched.has(id)) return id;
-  return null;
-}
-
-export function isWatched(map: ClassMap, classId: string | null, watched: Set<string>): boolean {
-  return watchedBy(map, classId, watched) !== null;
 }
 
 /** "Infant & Medical Nutrition › Human Milk Oligosaccharides" (branch omitted unless the class is one). */

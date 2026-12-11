@@ -20,9 +20,10 @@ export type ReviewNotice = {
 export type ReviewClassOption = { id: string; label: string };
 
 /**
- * GRAS notices the model couldn't place in the class map with confidence
- * (below 70%, or it proposed a new class). Each is placed in a class, a new
- * class is added for it, or it's dismissed.
+ * GRAS notices the model was 40–70% sure belong on the class map, or for
+ * which it proposed a new class. Approving one (in an existing class, or a
+ * class added for it) enters its product and company; deleting one stops
+ * tracking it (a later check may pick it up again).
  */
 export function GrasClassReview({
   notices,
@@ -66,10 +67,10 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
       if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
       setResult(
         data.className
-          ? `Placed in ${data.className}${
-              data.match === 'family' ? ': company and product added' : data.match === 'company' ? ': recorded on your company' : ''
+          ? `Approved in ${data.className}: ${
+              data.match === 'company' ? 'recorded on your company' : 'company and product added'
             }.${data.errors?.length ? ` (${data.errors.join('; ')})` : ''}`
-          : 'Dismissed.',
+          : 'Deleted: no longer tracked.',
       );
       router.refresh();
     } catch (err) {
@@ -92,13 +93,13 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
       </p>
       {notice.intendedUse ? <p className="mt-1 text-xs text-muted">{notice.intendedUse}</p> : null}
       <p className="mt-2 text-xs text-muted">
-        Model&apos;s best class:{' '}
+        Model&apos;s closest class:{' '}
         {notice.classId ? (
           <>
             <Link href={`/product-class-tree#${notice.classId}`} className="text-foreground hover:underline">
               {label(notice.classId)}
             </Link>{' '}
-            ({Math.round((notice.confidence ?? 0) * 100)}% sure)
+            ({Math.round((notice.confidence ?? 0) * 100)}% sure it belongs on the tree)
           </>
         ) : (
           'none'
@@ -126,10 +127,16 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
               ))}
             </select>
             <button type="button" className={button} disabled={busy || !classId} onClick={() => send({ action: 'use', classId })}>
-              Use class
+              Approve in this class
             </button>
-            <button type="button" className={`${button} text-muted`} disabled={busy} onClick={() => send({ action: 'dismiss' })}>
-              Dismiss
+            <button
+              type="button"
+              className={`${button} text-muted`}
+              disabled={busy}
+              onClick={() => send({ action: 'dismiss' })}
+              title="Stop tracking this notice. A later GRAS check may pick it up again."
+            >
+              Delete
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -155,7 +162,7 @@ function ReviewItem({ notice, classes, rootId }: { notice: ReviewNotice; classes
               disabled={busy || !newName.trim()}
               onClick={() => send({ action: 'add', newClass: { name: newName, parentId } })}
             >
-              Add class to the map
+              Add class and approve
             </button>
           </div>
           {error ? <p className="text-sm text-red-300">{error}</p> : null}

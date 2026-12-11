@@ -864,24 +864,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      watched_product_classes: {
-        Row: {
-          user_id: string;
-          class_id: string;
-          created_at: string;
-        };
-        Insert: {
-          user_id: string;
-          class_id: string;
-          created_at?: string;
-        };
-        Update: {
-          user_id?: string;
-          class_id?: string;
-          created_at?: string;
-        };
-        Relationships: [];
-      };
       product_idea_classes: {
         Row: {
           product_idea_id: string;

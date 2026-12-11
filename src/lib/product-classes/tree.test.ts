@@ -6,11 +6,9 @@ import {
   classLabel,
   classPromptList,
   descendantIds,
-  isWatched,
   rollupCounts,
   searchClasses,
   slugifyClassId,
-  watchedBy,
 } from './tree';
 
 describe('flattenTree / buildClassMap', () => {
@@ -51,17 +49,9 @@ describe('flattenTree / buildClassMap', () => {
   });
 });
 
-describe('watching', () => {
+describe('descendantIds', () => {
   const map = buildClassMap();
-  it('a class is watched when it or an ancestor is', () => {
-    expect(watchedBy(map, 'hmos', new Set(['food_beverage_nutrition']))).toBe('food_beverage_nutrition');
-    expect(watchedBy(map, 'hmos', new Set(['hmos', 'food_beverage_nutrition']))).toBe('hmos');
-    expect(isWatched(map, 'hmos', new Set(['sweeteners']))).toBe(false);
-    expect(isWatched(map, null, new Set(['hmos']))).toBe(false);
-    expect(isWatched(map, 'unknown', new Set(['unknown']))).toBe(false);
-  });
-
-  it('descendantIds includes the class itself', () => {
+  it('includes the class itself', () => {
     expect(descendantIds(map, 'sweeteners')).toEqual(['sweeteners', 'steviol_mogrosides', 'sweet_proteins', 'rare_sugars_polyols']);
   });
 });

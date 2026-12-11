@@ -7,8 +7,9 @@ import { classPromptList, type ClassMap } from './tree';
 
 /**
  * Place products and GRAS notice substances in the product class map (by
- * commercial end use), with a confidence for the best class. When nothing
- * fits well, the model proposes a new class under an existing parent.
+ * commercial end use), with a confidence that the item belongs on the map
+ * (in its best class, or a closely related class the map should add). When
+ * no class fits well, the model proposes a new class under an existing one.
  * For GRAS notices it also gives the substance's short product name and
  * molecule class (used when the notice's product is created).
  */
@@ -30,7 +31,7 @@ export type ProposedClass = { name: string; parentId: string; reason: string | n
 export type ClassResult = {
   /** Best first, at most 3, all in the map. Empty when nothing fits. */
   classIds: string[];
-  /** 0–1: how sure the model is of the first class. */
+  /** 0–1: how sure the model is that the item belongs on the map (its first class, or the proposed one). */
   confidence: number;
   /** Notices only: the product's common name without host strain or process. */
   shortName: string | null;
@@ -54,8 +55,8 @@ ${classPromptList(map)}
 
 For each item, return:
 - "classes": up to 3 class ids from the list above, best first. Use the most specific class that fits. A product can sit in several classes when it is sold into several end uses (an enzyme used in food and feed); list the main one first. Only ids from the list.
-- "confidence": 0 to 1, how sure you are that the first class is right. Use 0.9+ only when the item plainly belongs there (2'-fucosyllactose → hmos). Use below 0.7 when the item is ambiguous, too little is known, or the best class is only loosely related.
-- "proposed": only when no class fits well (confidence below 0.7 because the map lacks the right class): { "name": "<new class name, in the style of the list>", "parent": "<id of the existing class it belongs under>", "reason": "<one short sentence>" }. Otherwise null.${noticeFields}
+- "confidence": 0 to 1, how sure you are that the item belongs on this map: in the first class, or in a closely related class the map should add (then also give "proposed"). The map covers products made by microbial fermentation or enzymatic biocatalysis. Use 0.9+ only when the item plainly belongs (2'-fucosyllactose → hmos). Use 0.4–0.7 when it might belong but is ambiguous or too little is known. Use below 0.4 when it is not a biomanufactured product of this kind at all (a plant extract, a mineral, a chemically synthesized additive, a food made by conventional processing) or fits no class even loosely.
+- "proposed": only when the item belongs near the map but no existing class fits it well (the map should add one): { "name": "<new class name, in the style of the list>", "parent": "<id of the existing class it belongs under>", "reason": "<one short sentence>" }. Otherwise null. "classes" still holds the closest existing classes.${noticeFields}
 
 Return JSON: { "items": { "<n>": { "classes": ["<id>"], "confidence": 0.9, "proposed": null${kind === 'notice' ? ', "shortName": "...", "moleculeClass": "..."' : ''} } } }, keyed by each item's "n". Respond with ONLY valid JSON.`;
 }
@@ -78,10 +79,6 @@ export function parseClassMapReply(text: string, count: number, map: ClassMap, k
     if (!Number.isInteger(n) || n < 1 || n > count || !value || typeof value !== 'object') continue;
     const v = value as Record<string, unknown>;
     const classIds = Array.isArray(v.classes) ? [...new Set(v.classes.filter(isClass))].slice(0, 3) : [];
-    const raw = typeof v.confidence === 'number' ? v.confidence : Number(v.confidence);
-    // Without a valid class there is nothing to be confident about. A reply in
-    // percent (55) is read as 0.55; anything else above 1 is clamped.
-    const confidence = classIds.length === 0 || !Number.isFinite(raw) ? 0 : Math.min(1, Math.max(0, raw >= 2 && raw <= 100 ? raw / 100 : raw));
     let proposedClass: ProposedClass | null = null;
     if (v.proposed && typeof v.proposed === 'object') {
       const p = v.proposed as Record<string, unknown>;
@@ -91,6 +88,13 @@ export function parseClassMapReply(text: string, count: number, map: ClassMap, k
         proposedClass = { name, parentId, reason: typeof p.reason === 'string' && p.reason.trim() ? p.reason.trim().slice(0, 300) : null };
       }
     }
+    const raw = typeof v.confidence === 'number' ? v.confidence : Number(v.confidence);
+    // Without a valid class or a proposed one there is nothing to be confident
+    // about. A reply in percent (55) is read as 0.55; anything else above 1 is clamped.
+    const confidence =
+      (classIds.length === 0 && !proposedClass) || !Number.isFinite(raw)
+        ? 0
+        : Math.min(1, Math.max(0, raw >= 2 && raw <= 100 ? raw / 100 : raw));
     const shortName = kind === 'notice' && typeof v.shortName === 'string' && v.shortName.trim() ? v.shortName.trim().slice(0, 200) : null;
     const moleculeClass =
       kind === 'notice' && MOLECULE_CLASSES.includes(v.moleculeClass as MoleculeClass) ? (v.moleculeClass as MoleculeClass) : null;

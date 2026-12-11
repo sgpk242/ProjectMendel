@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ActivityTimeline, type ActivityItem } from '@/components/product/activity-timeline';
 import { AddCompanyForm } from '@/components/product/add-company-form';
 import { AliasList, type AliasItem } from '@/components/product/alias-list';
+import { DeleteProductButton } from '@/components/product/delete-product-button';
 import { DelistButton, RelistButton } from '@/components/product/delist-button';
 import { EvidenceLink } from '@/components/product/evidence-link';
 import { InterestRating } from '@/components/product/interest-rating';
@@ -143,11 +144,14 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
             </div>
           ) : null}
         </div>
-        {product.interest_rating === 0 ? (
-          <RelistButton productId={product.id} />
-        ) : (
-          <DelistButton productId={product.id} />
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {product.interest_rating === 0 ? (
+            <RelistButton productId={product.id} />
+          ) : (
+            <DelistButton productId={product.id} />
+          )}
+          <DeleteProductButton productId={product.id} name={product.name} />
+        </div>
       </div>
 
       <dl className="mt-5 grid grid-cols-2 gap-3 rounded-lg border border-border bg-surface p-3 text-sm sm:grid-cols-4">

@@ -98,17 +98,16 @@ export default async function CompetitiveIntelligencePage() {
       <h2 className="mt-10 text-base font-semibold tracking-tight text-muted">GRAS notices</h2>
       <p className="mt-1 text-sm text-muted">
         The newest 50 notices in FDA&apos;s GRAS Notice Inventory, pending ones included. A notice from a company in
-        Mendel is recorded on that company as a developer of its product. Every notice is placed in the{' '}
+        Mendel is recorded on that company as a developer of its product. Other notices are placed in the{' '}
         <Link href="/product-class-tree" className="text-accent hover:underline">
           Product Class Tree
         </Link>
-        ; a notice from a new company is added, company and product, only when it lands in a class you watch. Watch
-        classes on the tree to choose which new companies are added. Notices the model isn&apos;t sure about wait for
-        review on{' '}
+        : a notice from a new company is added, company and product, when the model is at least 70% sure it
+        belongs on the tree. Between 40% and 70% it waits for review on{' '}
         <Link href="/maintenance#gras-review" className="text-accent hover:underline">
           Maintenance
         </Link>
-        . The rest are listed only.
+        . Below 40% it isn&apos;t stored, and the next check looks at it again.
       </p>
       {grasSchemaError ? <SchemaBehindNotice message={grasSchemaError} /> : <GrasNotices notices={grasNotices} />}
 

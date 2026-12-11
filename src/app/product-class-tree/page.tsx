@@ -11,8 +11,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 /**
  * The product class map (src/lib/product-classes/tree.json plus classes
  * added from the GRAS review queue), with the products and GRAS notices in
- * each class, and the watch toggles that decide which GRAS notices from
- * unknown companies are added.
+ * each class.
  */
 export default async function ProductClassTreePage() {
   const supabase = await createClient();
@@ -34,9 +33,9 @@ export default async function ProductClassTreePage() {
       <h1 className="text-2xl font-semibold tracking-tight">Product Class Tree</h1>
       <p className="mt-2 max-w-3xl text-muted">
         Biomanufactured products by commercial end use. Products and GRAS notices are placed in these
-        classes by the model; a product can sit in several. <strong className="text-foreground">Watch</strong> a
-        class to have GRAS notices from companies you don&apos;t track yet added when they land in it
-        (watching a branch covers everything under it).
+        classes by the model; a product can sit in several. A GRAS notice from a company you don&apos;t track
+        yet is added when the model is at least 70% sure it belongs on this tree; 40–70% goes to review on
+        Maintenance, where you can also add a class the tree is missing.
       </p>
       {schemaError ? <SchemaBehindNotice message={schemaError} /> : null}
       {data ? (
@@ -49,11 +48,10 @@ export default async function ProductClassTreePage() {
 }
 
 async function loadTreeData(supabase: Supabase): Promise<ClassTreeData> {
-  const [additions, watched, products, productClasses, notices] = await Promise.all([
+  const [additions, products, productClasses, notices] = await Promise.all([
     loadAll((from, to) =>
       supabase.from('product_class_additions').select('class_id, parent_id, name, examples, note, created_at').order('created_at').range(from, to),
     ),
-    loadAll((from, to) => supabase.from('watched_product_classes').select('class_id').range(from, to)),
     loadAll((from, to) => supabase.from('product_ideas').select('id, interest_rating').range(from, to)),
     loadAll((from, to) => supabase.from('product_idea_classes').select('product_idea_id, class_id').range(from, to)),
     loadAll((from, to) => supabase.from('gras_notices').select('grn, class_id').not('class_id', 'is', null).range(from, to)),
@@ -87,7 +85,6 @@ async function loadTreeData(supabase: Supabase): Promise<ClassTreeData> {
   return {
     description: BASE_TREE.description,
     additions: additionList,
-    watched: watched.map((w) => w.class_id).filter((id) => map.byId.has(id)),
     productCounts: Object.fromEntries(rollupCounts(map, productSets)),
     noticeCounts: Object.fromEntries(rollupCounts(map, noticeSets)),
     classifiedProducts: classified.size,

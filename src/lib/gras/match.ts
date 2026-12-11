@@ -1,48 +1,41 @@
-import type { GrasMatch } from '@/lib/constants';
 import type { ClassResult } from '@/lib/product-classes/classify';
-import { CLASS_CONFIDENCE_THRESHOLD } from '@/lib/product-classes/tree';
+import { CLASS_CONFIDENCE_THRESHOLD, CLASS_REVIEW_THRESHOLD } from '@/lib/product-classes/tree';
 
 /**
- * What a GRAS notice does in Mendel:
- * - its notifier is a company already in Mendel → record it on that company
- *   ('company'), whatever the substance;
- * - otherwise, its substance is placed in the class map with confidence
- *   ≥ 0.70 and no new class was proposed:
- *   - in a watched class (or under a watched branch) → add the company and
- *     the product ('family');
- *   - otherwise nothing is added ('none');
- * - otherwise (uncertain, or the map lacks a class for it) → 'none', and the
- *   notice waits for review on /maintenance (`review: 'pending'`).
- * A notice the model couldn't classify at all is 'none' without review; it
- * is classified again on the next check.
+ * What a new GRAS notice does in Mendel:
+ * - 'company': its notifier is a company already in Mendel → record the
+ *   product on that company, whatever the class map says;
+ * - otherwise, by the model's confidence that the substance belongs on the
+ *   product class map:
+ *   - 'add': ≥ 0.70 in an existing class → add the company and the product;
+ *   - 'review': 0.40–0.70, or a new class proposed, or no notifier name →
+ *     store it for review on /maintenance; nothing added yet;
+ *   - 'ignore': < 0.40 → not stored; the next check analyzes it again;
+ * - 'retry': the model gave no answer for it → not stored; analyzed again
+ *   on the next check.
  */
-export type GrasDecision = {
-  match: GrasMatch;
-  /** Name for the notice's product (matched to an existing one, or created). Null for 'none'. */
-  productName: string | null;
-  /** Create the notifier as a new company ('family' only). */
-  createCompany: boolean;
-  review: 'none' | 'pending';
-};
+export type GrasAction = 'company' | 'add' | 'review' | 'ignore' | 'retry';
 
-/** Confident enough to act on without review. */
-export function isConfident(cls: Pick<ClassResult, 'classIds' | 'confidence' | 'proposedClass'> | null): boolean {
-  return !!cls && cls.classIds.length > 0 && cls.confidence >= CLASS_CONFIDENCE_THRESHOLD && !cls.proposedClass;
-}
+export type GrasDecision = {
+  action: GrasAction;
+  /** Name for the notice's product (matched to an existing one, or created). Null unless 'company' / 'add'. */
+  productName: string | null;
+};
 
 export function decideNotice(
   notice: { substance: string; notifierName: string | null },
   knownCompanyId: string | null,
   cls: ClassResult | null,
-  /** The watched class covering the notice's first class, if any. */
-  watchedClassId: string | null,
 ): GrasDecision {
   const productName = cls?.shortName || notice.substance;
-  if (knownCompanyId) return { match: 'company', productName, createCompany: false, review: 'none' };
-  if (!cls) return { match: 'none', productName: null, createCompany: false, review: 'none' };
-  if (!isConfident(cls)) return { match: 'none', productName: null, createCompany: false, review: 'pending' };
-  if (watchedClassId && notice.notifierName) return { match: 'family', productName, createCompany: true, review: 'none' };
-  return { match: 'none', productName: null, createCompany: false, review: 'none' };
+  if (knownCompanyId) return { action: 'company', productName };
+  if (!cls) return { action: 'retry', productName: null };
+  const onMap = cls.classIds.length > 0 || cls.proposedClass;
+  if (!onMap || cls.confidence < CLASS_REVIEW_THRESHOLD) return { action: 'ignore', productName: null };
+  if (cls.confidence >= CLASS_CONFIDENCE_THRESHOLD && cls.classIds.length > 0 && !cls.proposedClass && notice.notifierName) {
+    return { action: 'add', productName };
+  }
+  return { action: 'review', productName: null };
 }
 
 /** "GRAS notice GRN 1375 (pending): intended for use as an ingredient in …" for the developer link. */

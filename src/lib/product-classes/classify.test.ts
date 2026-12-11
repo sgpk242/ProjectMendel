@@ -44,6 +44,11 @@ describe('parseClassMapReply', () => {
     expect(r.shortName).toBeNull();
   });
 
+  it('keeps the confidence of an item with only a proposed class', () => {
+    const reply = `{"items": {"1": {"classes": [], "confidence": 0.6, "proposed": {"name": "Bacteriocins", "parent": "acidulants_preservatives"}}}}`;
+    expect(parseClassMapReply(reply, 1, map, 'notice').get(1)).toMatchObject({ classIds: [], confidence: 0.6 });
+  });
+
   it('returns nothing for an unparseable reply', () => {
     expect(parseClassMapReply('sorry', 1, map, 'product').size).toBe(0);
     expect(parseClassMapReply('{oops}', 1, map, 'product').size).toBe(0);

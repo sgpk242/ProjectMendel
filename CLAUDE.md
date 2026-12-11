@@ -115,6 +115,10 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-11 | A GRAS notice below 0.70 confidence, or with a proposed new class, goes to a review queue on `/maintenance` (use a class / add a class / dismiss); nothing is added until reviewed | Your threshold: uncertain classifications and gaps in the map need a human decision |
 | 2026-12-11 | Products can hold several classes (`product_idea_classes`, with confidence and `assigned_by` model / manual); classified by a `/maintenance` backfill and after compound extraction; `product_ideas.classified_at` marks products the model has seen; manual edits are never replaced | Your call: backfill plus classification at extraction; one product often serves several end uses |
 | 2026-12-11 | "Product Class Tree" page (`/product-class-tree`, nav after Products) visualizes the merged tree with counts, watch toggles and search | You asked for a page to see the classifier tree stored in the JSON |
+| 2026-12-11 | Watched classes dropped (026): a GRAS notice from a new notifier is added (company and product) at ≥ 0.70 confidence that it belongs on the tree, in an existing class; 0.40–0.70 (or a proposed class) goes to review; < 0.40 is ignored and not stored, so the next check re-analyzes it. A known notifier skips all of this | Your call: everything on the tree is tracked; uncertain ones get a human look; the rest cost nothing to retry |
+| 2026-12-11 | `gras_notices` stores only tracked notices and those awaiting review; deleting a product deletes its notices (FK on delete cascade), and deleting from review deletes the notice, so either can be picked up again | Your call: deleting stops tracking, and a later search may find it again |
+| 2026-12-11 | Groq's notice confidence means "belongs on the tree (a class, or a close class the tree should add)", not "this exact class is right" | Inclusion is about fitting the tree; the class itself is shown and editable |
+| 2026-12-11 | Product pages get Delete beside De-list | Delete is how a product stops being tracked; De-list keeps everything |
 
 ## Working with me
 

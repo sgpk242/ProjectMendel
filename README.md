@@ -152,11 +152,13 @@ you added from the GRAS review queue.
 - One card per end-use branch; sub-classes as a collapsible outline, with
   examples, notes and "see also" links to related classes.
 - Product and GRAS notice counts per class, including the classes under it.
-- **☆ Watch** a class to have GRAS notices from new companies in it added.
-  Watching a branch covers everything under it.
 - Search by class name or example ("casein" → Dairy Proteins).
 
 ### Product page (`/product/[id]`)
+
+**Delete** removes a product and everything attached to it, its GRAS
+notices included, so a later GRAS check or extraction can add it again.
+**De-list** hides it and keeps everything.
 
 - **Header:** the generic name most sources use. Never a brand unless nothing
   else exists. Any alias can be pinned as the header instead.
@@ -248,16 +250,20 @@ The home for competitor tracking.
     that found posts but couldn't date them says so.
 - **GRAS notices:** **Check GRAS notices** reads the newest 50 notices in
   FDA's GRAS Notice Inventory (pending ones included) and the FDA page of
-  each new one. Each notice is then:
+  each one not stored yet. Each notice is then:
   - recorded on its company when the notifier is already in Mendel (a
     regional subsidiary such as "Novozymes North America" counts as
-    Novozymes);
-  - placed in the product class map by Groq, with a confidence;
-  - added, company and product, when the notifier is new and the class is
-    one you watch (at least 70% confidence);
-  - sent to review on `/maintenance` when the model is less than 70% sure or
-    proposes a new class;
-  - otherwise only listed, with its class.
+    Novozymes), with no class check;
+  - otherwise rated by Groq for how sure it is that the product belongs on
+    the product class map:
+    - **70% or more**, in an existing class: added, company and product;
+    - **40–70%**, or a class the tree is missing: sent to review on
+      `/maintenance`;
+    - **below 40%**: ignored and not stored, so the next check looks at it
+      again.
+
+  Deleting a product deletes its GRAS notices, and deleting a notice from
+  the review queue removes it, so a later check can pick either up again.
 
   Notifiers are linked to the product as **developer**, with the FDA notice
   as evidence, and products created this way are unrated. Later checks
@@ -272,8 +278,9 @@ One-off and bulk data jobs, each scoped to your session. Run them in order;
 a step with nothing left to do says so.
 
 - **Review GRAS notice classes** (at the top, ongoing): notices the model
-  couldn't place with confidence. Use a class, add a new class to the map
-  (under any existing class), or dismiss.
+  was 40–70% sure belong on the class map, or for which it proposed a class
+  the tree is missing. Approve one in a class (or add the class and
+  approve) to enter its product and company, or delete it.
 
 1. **Merge duplicate compounds:** reviewed before anything is written.
 2. **Tag compounds** as industrial / pharma.
@@ -384,8 +391,8 @@ reports "No posts found" (`emptyNewsrooms` in the run outcome).
 (`fda.ts`: the list's `#summaryTable` and each notice's `#detailTable`).
 `run.ts` (`runGrasCheck`) does the rest:
 
-- updates FDA's letter on notices seen before;
-- reads new notices' pages, four at a time;
+- updates FDA's letter on stored notices;
+- reads the pages of notices not stored yet, four at a time;
 - matches notifiers to `companies` (`notifier.ts`: agents dropped, parent
   names tried);
 - asks Groq to place each new notice, and any earlier notice without a
@@ -393,19 +400,20 @@ reports "No posts found" (`emptyNewsrooms` in the run outcome).
   up to 3 classes, a confidence, a proposed new class when nothing fits, and
   the short product name and molecule class, in batches sized to
   `GROQ_TPM_LIMIT`;
-- decides each notice's match (`match.ts`: known company, watched class at
-  ≥ 0.70, review, or listed only); `apply.ts` finds or creates its product
-  (CID / alias) and company, links them as developer and gives the product
-  the notice's classes; every notice is recorded in `gras_notices`.
+- decides each notice (`match.ts`): known company; add (≥ 0.70 in an
+  existing class); review (0.40–0.70, or a proposed class); ignore
+  (< 0.40); or retry (no answer from Groq). `apply.ts` finds or creates the
+  product (CID / alias) and company, links them as developer and gives the
+  product the notice's classes. Only tracked notices and those waiting for
+  review are stored in `gras_notices`.
 
-`review.ts` resolves a notice from the review queue (use / add a class /
-dismiss) and re-decides it through the same path.
+`review.ts` resolves a notice from the review queue: approve it in a class
+(or a class added for it), which enters it through `apply.ts`, or delete it.
 
 ### Product class map
 
 `src/lib/product-classes/`: `tree.json` is the base tree; `tree.ts` merges in
-the user's additions and computes paths, watched coverage, roll-up counts and
-search; `classify.ts` is the Groq classifier shared by products and GRAS
+the user's additions and computes paths, roll-up counts and search; `classify.ts` is the Groq classifier shared by products and GRAS
 notices; `store.ts` loads the merged map and saves product classes (the
 `/maintenance` backfill and the post-extraction step in `ingest.ts`).
 
@@ -486,7 +494,7 @@ and expensive later:
   replaced when it is researched again.
 - **Product classes.** The class map's base lives in the repo
   (`tree.json`), so class ids in `product_idea_classes`,
-  `watched_product_classes`, `product_class_additions` and
+  `product_class_additions` and
   `gras_notices.class_id` are text, checked by the app rather than by foreign
   keys. A product can have several classes; `assigned_by 'manual'` rows are
   never replaced by the model, and `product_ideas.classified_at` marks

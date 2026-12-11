@@ -1,15 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
-import { buildClassMap, searchClasses, watchedBy, type ClassAddition, type ClassMap, type ProductClass } from '@/lib/product-classes/tree';
+import { buildClassMap, searchClasses, type ClassAddition, type ClassMap, type ProductClass } from '@/lib/product-classes/tree';
 
 export type ClassTreeData = {
   description: string;
   additions: ClassAddition[];
-  watched: string[];
   /** Class id → distinct products in it or under it. */
   productCounts: Record<string, number>;
   /** Class id → GRAS notices in it or under it. */
@@ -29,14 +27,10 @@ function formatDate(iso: string): string {
  * opens and highlights a class.
  */
 export function ClassTree({ data }: { data: ClassTreeData }) {
-  const router = useRouter();
   const map = useMemo(() => buildClassMap(data.additions), [data.additions]);
-  const [watched, setWatched] = useState(() => new Set(data.watched));
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const visible = useMemo(() => searchClasses(map, query), [map, query]);
   const branches = map.byId.get(map.rootId)!.childIds.map((id) => map.byId.get(id)!);
@@ -62,26 +56,6 @@ export function ClassTree({ data }: { data: ClassTreeData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function toggleWatch(id: string) {
-    const on = !watched.has(id);
-    setBusy(id);
-    setError(null);
-    try {
-      const res = await fetch(`/api/product-classes/${encodeURIComponent(id)}/watch`, { method: on ? 'PUT' : 'DELETE' });
-      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? `HTTP ${res.status}`);
-      setWatched((prev) => {
-        const next = new Set(prev);
-        if (on) next.add(id);
-        else next.delete(id);
-        return next;
-      });
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
-    setBusy(null);
-  }
-
   const toggle = (id: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -95,7 +69,7 @@ export function ClassTree({ data }: { data: ClassTreeData }) {
   return (
     <div>
       <p className="text-sm text-muted">
-        {map.list.length} classes · {watched.size} watched · {data.classifiedProducts} products classified ·{' '}
+        {map.list.length} classes · {data.classifiedProducts} products classified ·{' '}
         {data.unclassifiedProducts} unclassified
         {data.unclassifiedProducts > 0 ? (
           <>
@@ -131,7 +105,6 @@ export function ClassTree({ data }: { data: ClassTreeData }) {
         >
           Collapse all
         </button>
-        {error ? <span className="text-sm text-red-300">{error}</span> : null}
       </div>
 
       {visible && visible.size === 0 ? <p className="mt-6 text-sm text-muted">No class matches “{query}”.</p> : null}
@@ -145,13 +118,10 @@ export function ClassTree({ data }: { data: ClassTreeData }) {
                 cls={branch}
                 map={map}
                 data={data}
-                watched={watched}
                 collapsed={collapsed}
                 visible={visible}
                 highlight={highlight}
-                busy={busy}
                 onToggle={toggle}
-                onWatch={toggleWatch}
                 onReveal={reveal}
               />
             </section>
@@ -166,32 +136,24 @@ function ClassNode({
   cls,
   map,
   data,
-  watched,
   collapsed,
   visible,
   highlight,
-  busy,
   onToggle,
-  onWatch,
   onReveal,
 }: {
   cls: ProductClass;
   map: ClassMap;
   data: ClassTreeData;
-  watched: Set<string>;
   collapsed: Set<string>;
   visible: Set<string> | null;
   highlight: string | null;
-  busy: string | null;
   onToggle: (id: string) => void;
-  onWatch: (id: string) => void;
   onReveal: (id: string) => void;
 }) {
   // While searching, everything on the path to a match stays open.
   const open = visible ? true : !collapsed.has(cls.id);
   const children = cls.childIds.map((id) => map.byId.get(id)!).filter((c) => !visible || visible.has(c.id));
-  const coveredBy = watchedBy(map, cls.id, watched);
-  const direct = watched.has(cls.id);
   const products = data.productCounts[cls.id] ?? 0;
   const notices = data.noticeCounts[cls.id] ?? 0;
   const isBranch = cls.depth === 1;
@@ -200,7 +162,7 @@ function ClassNode({
     <div>
       <div
         id={`class-${cls.id}`}
-        className={`scroll-mt-24 rounded-md px-2 py-1.5 ${coveredBy ? 'bg-accent/10' : ''} ${
+        className={`scroll-mt-24 rounded-md px-2 py-1.5 ${
           highlight === cls.id ? 'ring-2 ring-accent' : ''
         }`}
       >
@@ -233,23 +195,6 @@ function ClassNode({
               {notices} GRAS
             </span>
           ) : null}
-          <button
-            type="button"
-            onClick={() => onWatch(cls.id)}
-            disabled={busy === cls.id}
-            className={`ml-auto rounded px-1.5 text-xs disabled:opacity-50 ${
-              direct ? 'text-accent' : 'text-muted hover:text-foreground'
-            }`}
-            title={
-              direct
-                ? 'Stop watching'
-                : coveredBy
-                  ? `Already covered: you watch ${map.byId.get(coveredBy)?.name}`
-                  : 'Watch: add GRAS notices from new companies in this class'
-            }
-          >
-            {direct ? '★ Watched' : coveredBy ? '★ via branch' : '☆ Watch'}
-          </button>
         </div>
         {cls.examples.length > 0 || cls.note || cls.seeAlso.length > 0 ? (
           <div className="ml-6 mt-1 flex flex-wrap items-center gap-1 text-xs">
@@ -275,13 +220,10 @@ function ClassNode({
               cls={child}
               map={map}
               data={data}
-              watched={watched}
               collapsed={collapsed}
               visible={visible}
               highlight={highlight}
-              busy={busy}
               onToggle={onToggle}
-              onWatch={onWatch}
               onReveal={onReveal}
             />
           ))}

@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(49);
+select plan(48);
 
 -- ------------------------------------------------------------- fixtures ---
 -- Inserted as the table owner, so RLS doesn't apply here.
@@ -194,14 +194,17 @@ select throws_ok(
   '42501', null, 'cannot place another user''s product in a class'
 );
 select lives_ok(
-  $$ insert into watched_product_classes (user_id, class_id)
-     values ('11111111-1111-1111-1111-111111111111', 'sweeteners') $$,
-  'owner can watch a class'
+  $$ insert into product_ideas (id, user_id, name)
+       values ('b0000000-0000-0000-0000-0000000000aa', '11111111-1111-1111-1111-111111111111', 'Mycelium biomass');
+     insert into gras_notices (user_id, grn, substance, match, product_idea_id)
+       values ('11111111-1111-1111-1111-111111111111', 1330, 'Mycelium biomass', 'family',
+               'b0000000-0000-0000-0000-0000000000aa');
+     delete from product_ideas where id = 'b0000000-0000-0000-0000-0000000000aa' $$,
+  'owner can delete a product that a GRAS notice points at'
 );
-select throws_ok(
-  $$ insert into watched_product_classes (user_id, class_id)
-     values ('22222222-2222-2222-2222-222222222222', 'sweeteners') $$,
-  '42501', null, 'cannot watch a class for another user'
+select is(
+  (select count(*)::int from gras_notices where grn = 1330), 0,
+  'deleting a product deletes its GRAS notices, so a later check can pick them up again (026)'
 );
 select throws_ok(
   $$ insert into product_class_additions (user_id, class_id, parent_id, name)
@@ -220,7 +223,6 @@ select is((select count(*)::int from product_companies), 0, 'other user sees non
 select is((select count(*)::int from market_estimates), 0, 'other user sees none of the owner''s market estimates');
 select is((select count(*)::int from gras_notices), 0, 'other user sees none of the owner''s GRAS notices');
 select is((select count(*)::int from product_idea_classes), 0, 'other user sees none of the owner''s product classes');
-select is((select count(*)::int from watched_product_classes), 0, 'other user sees none of the owner''s watched classes');
 
 update source_product_ideas set context = 'hijacked';
 
