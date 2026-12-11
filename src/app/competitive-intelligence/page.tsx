@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import { AddCompanyForm } from '@/components/competitive/add-company-form';
 import { CompanyDirectory } from '@/components/competitive/company-directory';
-import { GrasNotices, type GrasNoticeRow } from '@/components/competitive/gras-notices';
+import { GrasNotices, type GrasLastCheck, type GrasNoticeRow } from '@/components/competitive/gras-notices';
 import { loadGrasNotices } from '@/lib/gras/load';
 import { PageShell } from '@/components/ui/page-shell';
 import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
@@ -75,6 +75,15 @@ export default async function CompetitiveIntelligencePage() {
     schemaError = err.message;
   }
 
+  // When FDA was last checked (029); a database without 029 shows the notice.
+  let grasLastCheck: GrasLastCheck | null = null;
+  let grasSchemaErrorFromChecks: string | null = null;
+  {
+    const { data, error } = await supabase.from('gras_checks').select('checked_at, message, error').maybeSingle();
+    if (error && !isMissingSchemaError(error)) throw new QueryError(error);
+    if (data) grasLastCheck = { checkedAt: data.checked_at, message: data.message, error: data.error };
+    if (error) grasSchemaErrorFromChecks = error.message;
+  }
   let grasNotices: GrasNoticeRow[] = [];
   let grasSchemaError: string | null = null;
   try {
@@ -112,7 +121,11 @@ export default async function CompetitiveIntelligencePage() {
         </Link>
         . Below 40% it isn&apos;t stored, and the next check looks at it again.
       </p>
-      {grasSchemaError ? <SchemaBehindNotice message={grasSchemaError} /> : <GrasNotices notices={grasNotices} />}
+      {grasSchemaError || grasSchemaErrorFromChecks ? (
+        <SchemaBehindNotice message={grasSchemaError ?? grasSchemaErrorFromChecks ?? ''} />
+      ) : (
+        <GrasNotices notices={grasNotices} lastCheck={grasLastCheck} />
+      )}
 
       <h2 className="mt-10 text-base font-semibold tracking-tight text-muted">Planned</h2>
       <div className="mt-3 space-y-4">

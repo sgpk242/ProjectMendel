@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(52);
+select plan(54);
 
 -- ------------------------------------------------------------- fixtures ---
 -- Inserted as the table owner, so RLS doesn't apply here.
@@ -229,6 +229,10 @@ select throws_ok(
              'Probiotics', 'probiotics', 'supplier', 'https://cargill.test/', 'because') $$,
   '23514', null, 'a review reason must be a known one (028)'
 );
+select lives_ok(
+  $$ insert into gras_checks (user_id, message) values ('11111111-1111-1111-1111-111111111111', '3 new notices') $$,
+  'owner can record when they last checked GRAS notices (029)'
+);
 
 -- ------------------------------------------------- as the other user ---
 
@@ -242,6 +246,7 @@ select is((select count(*)::int from market_estimates), 0, 'other user sees none
 select is((select count(*)::int from gras_notices), 0, 'other user sees none of the owner''s GRAS notices');
 select is((select count(*)::int from product_idea_classes), 0, 'other user sees none of the owner''s product classes');
 select is((select count(*)::int from company_product_reviews), 0, 'other user sees none of the owner''s product reviews');
+select is((select count(*)::int from gras_checks), 0, 'other user sees none of the owner''s GRAS check times');
 
 update source_product_ideas set context = 'hijacked';
 

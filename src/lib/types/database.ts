@@ -858,6 +858,27 @@ export type Database = {
           },
         ];
       };
+      gras_checks: {
+        Row: {
+          user_id: string;
+          checked_at: string;
+          message: string | null;
+          error: string | null;
+        };
+        Insert: {
+          user_id: string;
+          checked_at?: string;
+          message?: string | null;
+          error?: string | null;
+        };
+        Update: {
+          user_id?: string;
+          checked_at?: string;
+          message?: string | null;
+          error?: string | null;
+        };
+        Relationships: [];
+      };
       company_product_reviews: {
         Row: {
           id: string;

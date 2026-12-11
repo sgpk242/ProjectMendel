@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { Spinner } from '@/components/ui/spinner';
 import { GRAS_MATCH_LABELS, type GrasMatch } from '@/lib/constants';
+import { formatLastRun } from '@/lib/feed/last-run';
 import { grasNoticeUrl } from '@/lib/gras/fda';
 
 export type GrasNoticeRow = {
@@ -42,7 +43,18 @@ function formatDate(date: string): string {
  * because the notice fits the product class map, or waiting for class
  * review on /maintenance. Notices that don't fit the map aren't stored.
  */
-export function GrasNotices({ notices, showCompanyColumn = true }: { notices: GrasNoticeRow[]; showCompanyColumn?: boolean }) {
+/** The last "Check GRAS notices": when, its one-line result, or its error. */
+export type GrasLastCheck = { checkedAt: string; message: string | null; error: string | null };
+
+export function GrasNotices({
+  notices,
+  showCompanyColumn = true,
+  lastCheck = null,
+}: {
+  notices: GrasNoticeRow[];
+  showCompanyColumn?: boolean;
+  lastCheck?: GrasLastCheck | null;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -69,6 +81,22 @@ export function GrasNotices({ notices, showCompanyColumn = true }: { notices: Gr
 
   return (
     <div className="mt-3">
+      {showCompanyColumn && (
+        <p className="mb-2 text-xs text-muted">
+          {lastCheck ? (
+            <>
+              Last checked: {formatLastRun(lastCheck.checkedAt)}
+              {lastCheck.error ? (
+                <span className="text-red-300"> · failed: {lastCheck.error}</span>
+              ) : lastCheck.message ? (
+                <> · {lastCheck.message}</>
+              ) : null}
+            </>
+          ) : (
+            'Never checked'
+          )}
+        </p>
+      )}
       {showCompanyColumn && (
         <div className="flex flex-wrap items-center gap-3">
           <button

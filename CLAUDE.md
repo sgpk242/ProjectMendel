@@ -129,6 +129,7 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-11 | Categories are dropped (ingest, company sites) or sent to review (GRAS); a possible category never goes straight in from a company site, it goes to review with a badge (`company_product_reviews.reason`, 028) | Clear families cost nothing to drop; borderline names need a human |
 | 2026-12-11 | A company site naming only families gets one web search led by those family names, reading up to 2 top pages for specific products | Your call: one search, 2 top pages |
 | 2026-12-11 | Existing category-like products are cleaned up on `/maintenance` (Delete, or Keep → `product_ideas.category_checked_at` so they aren't listed again) | Products already in the library need the same rule, reviewed |
+| 2026-12-11 | The last GRAS check (time, one-line result or error) is stored per user in `gras_checks` (029) and shown above the notices list | The list persists between checks, so it needs a staleness cue; a check that finds nothing new writes no notice |
 
 ## Working with me
 

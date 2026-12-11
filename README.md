@@ -286,7 +286,8 @@ The home for competitor tracking.
   Notifiers are linked to the product as **developer**, with the FDA notice
   as evidence, and products created this way are unrated. Later checks
   update FDA's letter (Pending → "FDA has no questions"). Company pages list
-  their notices.
+  their notices. A line above the button shows when FDA was last checked
+  and what that check found (or why it failed).
 - **Planned:** a patent scraper, and a competitor sitemap monitor that flags
   new, removed or changed pages as possible signs of internal work.
 
