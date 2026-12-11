@@ -128,6 +128,7 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Ingest:** the compound prompt says list members, never the family; category names are dropped.
   - **GRAS:** a notice whose product reads like a category, or that the classifier flags as a family, goes to review instead of being added.
   - **Cleanup:** `/maintenance` → **Products that look like categories** lists existing ones (de-listed skipped). **Delete** removes the product; **Keep** marks it as real (`product_ideas.category_checked_at`) so it isn't listed again. Review items on `/maintenance` whose names read like a category (including the 4 Novonesis entries) carry a badge.
+- **Companies directory sorted alphabetically** (case ignored) on Competitive Intelligence, instead of by number of products.
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.

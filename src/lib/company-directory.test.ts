@@ -36,11 +36,21 @@ describe('buildDirectory', () => {
 describe('filterDirectory', () => {
   const dir = buildDirectory(companies, links, names);
 
-  it('sorts by number of products, then name', () => {
+  it('sorts alphabetically, ignoring case and product counts', () => {
     expect(filterDirectory(dir, { query: '', role: 'all' }).map((c) => c.name)).toEqual([
       'Amai Proteins',
       'Cargill',
       'The Coca-Cola Company',
+    ]);
+    const mixed = [
+      { ...dir[0], name: 'zymtronix', products: dir[0].products },
+      { ...dir[0], name: 'Bonumose', products: [] },
+      { ...dir[0], name: 'Ajinomoto', products: [] },
+    ];
+    expect(filterDirectory(mixed, { query: '', role: 'all' }).map((c) => c.name)).toEqual([
+      'Ajinomoto',
+      'Bonumose',
+      'zymtronix',
     ]);
   });
 

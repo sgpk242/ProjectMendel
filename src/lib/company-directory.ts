@@ -69,8 +69,8 @@ export type DirectoryScope = 'following' | 'all';
 export type DirectoryFilters = { query: string; role: CompanyRole | 'all'; scope?: DirectoryScope };
 
 /**
- * Companies matching the search (company or product name) and role, most
- * products first. With a role filter, only companies in that role are kept;
+ * Companies matching the search (company or product name) and role, in
+ * alphabetical order. With a role filter, only companies in that role are kept;
  * with scope "following", only companies the user follows.
  */
 export function filterDirectory(companies: DirectoryCompany[], filters: DirectoryFilters): DirectoryCompany[] {
@@ -84,5 +84,5 @@ export function filterDirectory(companies: DirectoryCompany[], filters: Director
     .filter((c) => filters.role === 'all' || c.products.some((p) => p.role === filters.role))
     .filter((c) => filters.scope !== 'following' || c.followed)
     .filter(matches)
-    .sort((a, b) => b.products.length - a.products.length || a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
 }
