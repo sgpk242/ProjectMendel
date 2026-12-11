@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { classifySourceProducts } from '@/lib/product-classes/store';
 import type { Database } from '@/lib/types/database';
 
 import { chunk } from './chunk';
@@ -145,6 +146,9 @@ export async function runCompoundStage(
     // Deep dig for how compounds without a stated route are made. Tracked in
     // production_status; its failures never fail the compound stage.
     await runProductionStage(supabase, sourceId);
+
+    // Place this source's new products in the class map; never fails the stage.
+    await classifySourceProducts(supabase, sourceId);
 
     return { ok: true, compoundCount: result.compounds.length, error: warning };
   } catch (err) {

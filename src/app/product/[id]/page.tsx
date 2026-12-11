@@ -8,12 +8,15 @@ import { EvidenceLink } from '@/components/product/evidence-link';
 import { InterestRating } from '@/components/product/interest-rating';
 import { MarketPicker } from '@/components/product/market-picker';
 import { MoleculeClassPicker } from '@/components/product/molecule-class-picker';
+import { ProductClasses, type ProductClassChip } from '@/components/product/product-classes';
 import { ProductNoteEditor } from '@/components/product/product-note-editor';
 import { RefreshDescriptionButton } from '@/components/product/refresh-description-button';
 import { RemoveButton } from '@/components/product/remove-button';
 import { ResearchButton } from '@/components/product/research-button';
 import { PageShell } from '@/components/ui/page-shell';
 import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
+import { loadClassMap } from '@/lib/product-classes/store';
+import { CLASS_CONFIDENCE_THRESHOLD, classLabel } from '@/lib/product-classes/tree';
 import { countNameUsage } from '@/lib/compound-names';
 import {
   APPLICATION_CATEGORIES,
@@ -34,7 +37,7 @@ import {
   formatYears,
   summarizeMarket,
 } from '@/lib/research/market-summary';
-import { isMissingSchemaError } from '@/lib/supabase/schema-errors';
+import { QueryError, isMissingSchemaError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -81,10 +84,11 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
     );
   }
 
-  const [references, aliasRows, intel] = await Promise.all([
+  const [references, aliasRows, intel, productClasses] = await Promise.all([
     loadReferencingSources(supabase, id),
     loadAliases(supabase, id),
     loadMarketIntel(supabase, id),
+    loadProductClasses(supabase, id),
   ]);
   const market = summarizeMarket(intel.estimates);
 
@@ -133,6 +137,11 @@ export default async function ProductPage({ params }: PageProps<'/product/[id]'>
             <MarketPicker productId={product.id} market={product.market} />
             <MoleculeClassPicker productId={product.id} moleculeClass={product.molecule_class} />
           </div>
+          {productClasses ? (
+            <div className="mt-2">
+              <ProductClasses productId={product.id} classes={productClasses.chips} options={productClasses.options} />
+            </div>
+          ) : null}
         </div>
         {product.interest_rating === 0 ? (
           <RelistButton productId={product.id} />
@@ -572,4 +581,37 @@ async function loadReferencingSources(
         };
       }),
   );
+}
+
+/**
+ * The product's classes in the class map, and every class for the "+ class"
+ * picker. Null when the database is missing migration 025 (the rest of the
+ * page still works).
+ */
+async function loadProductClasses(
+  supabase: Supabase,
+  productId: string,
+): Promise<{ chips: ProductClassChip[]; options: { id: string; label: string }[] } | null> {
+  try {
+    const [{ map }, { data, error }] = await Promise.all([
+      loadClassMap(supabase),
+      supabase.from('product_idea_classes').select('class_id, confidence, assigned_by, created_at').eq('product_idea_id', productId),
+    ]);
+    if (error) throw new QueryError(error);
+    const rows = (data ?? []).filter((r) => map.byId.has(r.class_id));
+    // Highest confidence first; hand-set classes count as certain.
+    rows.sort((a, b) => (b.assigned_by === 'manual' ? 1 : (b.confidence ?? 0)) - (a.assigned_by === 'manual' ? 1 : (a.confidence ?? 0)));
+    return {
+      chips: rows.map((r) => ({
+        id: r.class_id,
+        label: classLabel(map, r.class_id),
+        manual: r.assigned_by === 'manual',
+        uncertain: r.assigned_by !== 'manual' && (r.confidence ?? 0) < CLASS_CONFIDENCE_THRESHOLD,
+      })),
+      options: map.list.map((c) => ({ id: c.id, label: c.path.join(' › ') })),
+    };
+  } catch (err) {
+    if (err instanceof QueryError && isMissingSchemaError(err)) return null;
+    throw err;
+  }
 }

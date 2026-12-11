@@ -1,0 +1,589 @@
+{
+  "schema_version": 1,
+  "description": "Product classes for biomanufactured products (microbial fermentation and enzymatic biocatalysis; mammalian cell culture out of scope), organized by commercial end use. Production mode is stored on each product, not in this tree. A product can belong to several classes; see_also links related classes in other branches. Depth is computed, not stored.",
+  "tree": {
+    "id": "biomanufactured_products",
+    "name": "Biomanufactured Products by End Use",
+    "children": [
+      {
+        "id": "food_beverage_nutrition",
+        "name": "Food, Beverage & Nutrition",
+        "children": [
+          {
+            "id": "infant_medical_nutrition",
+            "name": "Infant & Medical Nutrition",
+            "children": [
+              {
+                "id": "hmos",
+                "name": "Human Milk Oligosaccharides",
+                "examples": [
+                  "2'-FL",
+                  "3-FL",
+                  "LNT",
+                  "LNnT",
+                  "3'-SL",
+                  "6'-SL"
+                ]
+              },
+              {
+                "id": "bioactive_milk_proteins",
+                "name": "Bioactive Milk Proteins",
+                "examples": [
+                  "Lactoferrin",
+                  "Osteopontin",
+                  "Alpha-lactalbumin"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "animal_free_proteins",
+            "name": "Animal-Free Proteins",
+            "children": [
+              {
+                "id": "dairy_proteins",
+                "name": "Dairy Proteins",
+                "examples": [
+                  "Beta-lactoglobulin",
+                  "Alpha-s1 casein",
+                  "Beta-casein",
+                  "Kappa-casein"
+                ]
+              },
+              {
+                "id": "egg_proteins",
+                "name": "Egg Proteins",
+                "examples": [
+                  "Ovalbumin",
+                  "Ovomucoid",
+                  "Lysozyme"
+                ]
+              },
+              {
+                "id": "heme_proteins",
+                "name": "Heme Proteins",
+                "examples": [
+                  "Leghemoglobin",
+                  "Myoglobin"
+                ]
+              },
+              {
+                "id": "gelatin_collagen_food",
+                "name": "Gelatin & Collagen",
+                "examples": [
+                  "Recombinant gelatin",
+                  "Collagen peptides"
+                ],
+                "see_also": [
+                  "skin_hair_actives"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "biomass_proteins",
+            "name": "Biomass & Single-Cell Protein",
+            "examples": [
+              "Mycoprotein",
+              "Fungal biomass",
+              "Gas-fermented bacterial protein",
+              "Yeast protein"
+            ],
+            "note": "Whole-cell (biomass) fermentation rather than a purified molecule.",
+            "see_also": [
+              "feed_protein"
+            ]
+          },
+          {
+            "id": "fats_oils",
+            "name": "Fats & Oils",
+            "examples": [
+              "Cocoa butter equivalents",
+              "Milk fat analogs",
+              "Palm oil alternatives",
+              "Structured lipids"
+            ]
+          },
+          {
+            "id": "sweeteners",
+            "name": "Sweeteners",
+            "children": [
+              {
+                "id": "steviol_mogrosides",
+                "name": "Steviol Glycosides & Mogrosides",
+                "examples": [
+                  "Rebaudioside M",
+                  "Rebaudioside D",
+                  "Mogroside V"
+                ]
+              },
+              {
+                "id": "sweet_proteins",
+                "name": "Sweet Proteins",
+                "examples": [
+                  "Brazzein",
+                  "Thaumatin",
+                  "Monellin"
+                ]
+              },
+              {
+                "id": "rare_sugars_polyols",
+                "name": "Rare Sugars & Polyols",
+                "examples": [
+                  "Allulose",
+                  "Tagatose",
+                  "Erythritol",
+                  "Xylitol"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "flavors_taste",
+            "name": "Flavors & Taste Modulators",
+            "children": [
+              {
+                "id": "aroma_compounds",
+                "name": "Aroma Compounds",
+                "examples": [
+                  "Vanillin",
+                  "Nootkatone",
+                  "Valencene",
+                  "Gamma-decalactone",
+                  "Natural esters"
+                ],
+                "see_also": [
+                  "fragrance_ingredients"
+                ]
+              },
+              {
+                "id": "savory_umami",
+                "name": "Savory & Umami",
+                "examples": [
+                  "Monosodium glutamate",
+                  "IMP / GMP nucleotides",
+                  "Yeast extracts"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "texturizers_hydrocolloids",
+            "name": "Texturizers & Hydrocolloids",
+            "examples": [
+              "Xanthan gum",
+              "Gellan gum",
+              "Pullulan",
+              "Bacterial cellulose"
+            ]
+          },
+          {
+            "id": "food_colorants",
+            "name": "Natural Colorants",
+            "examples": [
+              "Beta-carotene",
+              "Carminic acid",
+              "Phycocyanin",
+              "Lycopene"
+            ],
+            "see_also": [
+              "pigments_dyes"
+            ]
+          },
+          {
+            "id": "food_processing_enzymes",
+            "name": "Food Processing Enzymes",
+            "examples": [
+              "Chymosin",
+              "Alpha-amylase",
+              "Lactase",
+              "Transglutaminase",
+              "Asparaginase"
+            ]
+          },
+          {
+            "id": "acidulants_preservatives",
+            "name": "Acidulants & Preservatives",
+            "examples": [
+              "Citric acid",
+              "Lactic acid",
+              "Malic acid",
+              "Natamycin",
+              "Nisin"
+            ]
+          },
+          {
+            "id": "cultures_probiotics",
+            "name": "Cultures & Probiotics",
+            "examples": [
+              "Starter cultures",
+              "Probiotic strains",
+              "Postbiotics"
+            ],
+            "note": "Live organisms sold as the product."
+          },
+          {
+            "id": "nutraceuticals_supplements",
+            "name": "Nutraceuticals & Supplements",
+            "children": [
+              {
+                "id": "vitamins",
+                "name": "Vitamins",
+                "examples": [
+                  "Vitamin B12",
+                  "Riboflavin (B2)",
+                  "Vitamin K2 (MK-7)",
+                  "2-KGA (vitamin C precursor)"
+                ]
+              },
+              {
+                "id": "antioxidants_bioactives",
+                "name": "Antioxidants & Bioactives",
+                "examples": [
+                  "Astaxanthin",
+                  "Ergothioneine",
+                  "Resveratrol",
+                  "Coenzyme Q10"
+                ]
+              },
+              {
+                "id": "specialty_lipids",
+                "name": "Omega-3 & Specialty Lipids",
+                "examples": [
+                  "DHA",
+                  "EPA",
+                  "ARA"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "personal_care_cosmetics",
+        "name": "Personal Care & Cosmetics",
+        "children": [
+          {
+            "id": "skin_hair_actives",
+            "name": "Skin & Hair Actives",
+            "examples": [
+              "Hyaluronic acid",
+              "Ectoine",
+              "Recombinant collagen",
+              "Bioactive peptides",
+              "Ceramides"
+            ]
+          },
+          {
+            "id": "emollients_carrier_oils",
+            "name": "Emollients & Carrier Oils",
+            "examples": [
+              "Squalane",
+              "Hemisqualane",
+              "Bisabolol"
+            ]
+          },
+          {
+            "id": "fragrance_ingredients",
+            "name": "Fragrance Ingredients",
+            "examples": [
+              "Patchoulol",
+              "Santalol",
+              "Sclareol",
+              "Ambrox"
+            ],
+            "see_also": [
+              "aroma_compounds"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "home_industrial_cleaning",
+        "name": "Home & Industrial Cleaning",
+        "children": [
+          {
+            "id": "detergent_enzymes",
+            "name": "Detergent Enzymes",
+            "examples": [
+              "Proteases",
+              "Amylases",
+              "Lipases",
+              "Mannanases"
+            ]
+          },
+          {
+            "id": "biosurfactants",
+            "name": "Biosurfactants",
+            "examples": [
+              "Sophorolipids",
+              "Rhamnolipids",
+              "Mannosylerythritol lipids"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "pharmaceuticals_biologics",
+        "name": "Pharmaceuticals & Biologics",
+        "children": [
+          {
+            "id": "recombinant_proteins_peptides",
+            "name": "Recombinant Proteins & Peptides",
+            "examples": [
+              "Insulin",
+              "GLP-1 peptide precursors",
+              "Human growth hormone",
+              "Interferons",
+              "Therapeutic enzymes"
+            ]
+          },
+          {
+            "id": "small_molecule_apis",
+            "name": "Small Molecule APIs",
+            "children": [
+              {
+                "id": "antibiotics",
+                "name": "Antibiotics",
+                "examples": [
+                  "Penicillins",
+                  "Cephalosporin C",
+                  "Erythromycin",
+                  "Vancomycin"
+                ]
+              },
+              {
+                "id": "natural_product_apis",
+                "name": "Other Natural-Product APIs",
+                "examples": [
+                  "Lovastatin",
+                  "Cyclosporine",
+                  "Tacrolimus",
+                  "Cannabinoids"
+                ]
+              },
+              {
+                "id": "api_intermediates",
+                "name": "API Starting Materials & Intermediates",
+                "examples": [
+                  "Shikimic acid",
+                  "Artemisinic acid",
+                  "7-ADCA",
+                  "Chiral building blocks"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "nucleic_acids_vaccines",
+            "name": "Nucleic Acids & Vaccines",
+            "examples": [
+              "Plasmid DNA",
+              "mRNA (enzymatic synthesis)",
+              "Recombinant antigens"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "life_science_tools",
+        "name": "Life Science Tools & Diagnostics",
+        "children": [
+          {
+            "id": "research_diagnostic_enzymes",
+            "name": "Research & Diagnostic Enzymes",
+            "examples": [
+              "DNA polymerases",
+              "Restriction enzymes",
+              "Glucose oxidase"
+            ]
+          },
+          {
+            "id": "cell_culture_inputs",
+            "name": "Cell Culture Media Inputs",
+            "examples": [
+              "Growth factors",
+              "Recombinant albumin",
+              "Recombinant transferrin"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "agriculture_animal_feed",
+        "name": "Agriculture & Animal Feed",
+        "children": [
+          {
+            "id": "animal_nutrition",
+            "name": "Animal Nutrition",
+            "children": [
+              {
+                "id": "feed_amino_acids",
+                "name": "Feed Amino Acids",
+                "examples": [
+                  "L-lysine",
+                  "L-threonine",
+                  "L-tryptophan",
+                  "L-valine"
+                ]
+              },
+              {
+                "id": "feed_enzymes",
+                "name": "Feed Enzymes",
+                "examples": [
+                  "Phytase",
+                  "Xylanase",
+                  "Beta-glucanase"
+                ]
+              },
+              {
+                "id": "feed_protein",
+                "name": "Feed Protein & Oils",
+                "examples": [
+                  "Methanotroph protein",
+                  "Feed-grade yeast protein",
+                  "Algal omega-3 oil"
+                ],
+                "see_also": [
+                  "biomass_proteins",
+                  "specialty_lipids"
+                ]
+              },
+              {
+                "id": "direct_fed_microbials",
+                "name": "Direct-Fed Microbials",
+                "examples": [
+                  "Bacillus probiotics",
+                  "Silage inoculants"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "crop_biologicals",
+            "name": "Crop Biologicals",
+            "children": [
+              {
+                "id": "biofertilizers_biostimulants",
+                "name": "Biofertilizers & Biostimulants",
+                "examples": [
+                  "Nitrogen-fixing microbes",
+                  "Phosphate-solubilizing microbes",
+                  "Peptide biostimulants"
+                ]
+              },
+              {
+                "id": "biocontrol",
+                "name": "Biocontrol",
+                "examples": [
+                  "Bt proteins",
+                  "Spinosad",
+                  "Insect pheromones",
+                  "dsRNA biopesticides"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "industrial_chemicals_materials",
+        "name": "Industrial Chemicals & Materials",
+        "children": [
+          {
+            "id": "organic_acids",
+            "name": "Organic Acids",
+            "examples": [
+              "Succinic acid",
+              "Itaconic acid",
+              "Adipic acid",
+              "Polymer-grade lactic acid"
+            ]
+          },
+          {
+            "id": "diols_solvents",
+            "name": "Diols & Solvents",
+            "examples": [
+              "1,3-Propanediol",
+              "1,4-Butanediol",
+              "1,3-Butylene glycol"
+            ]
+          },
+          {
+            "id": "bio_polymers",
+            "name": "Bio-Polymers",
+            "examples": [
+              "PHA",
+              "PLA",
+              "PTT (from bio-PDO)",
+              "Cadaverine-based nylons"
+            ]
+          },
+          {
+            "id": "protein_materials",
+            "name": "Protein-Based Materials",
+            "examples": [
+              "Spider silk proteins",
+              "Mycelium materials"
+            ]
+          },
+          {
+            "id": "pigments_dyes",
+            "name": "Pigments & Dyes",
+            "examples": [
+              "Indigo",
+              "Indigoidine",
+              "Melanin",
+              "Violacein"
+            ],
+            "see_also": [
+              "food_colorants"
+            ]
+          },
+          {
+            "id": "process_enzymes",
+            "name": "Industrial Process Enzymes",
+            "examples": [
+              "Cellulases",
+              "Pectinases",
+              "Laccases",
+              "Catalases"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bioenergy_fuels",
+        "name": "Bioenergy & Fuels",
+        "children": [
+          {
+            "id": "alcohol_fuels",
+            "name": "Alcohol Fuels",
+            "examples": [
+              "Bioethanol",
+              "Isobutanol",
+              "n-Butanol"
+            ]
+          },
+          {
+            "id": "drop_in_fuel_precursors",
+            "name": "Drop-in Fuel Precursors",
+            "examples": [
+              "Farnesene",
+              "Alcohol-to-jet intermediates",
+              "Microbial oils for renewable diesel"
+            ]
+          },
+          {
+            "id": "biogas",
+            "name": "Biogas",
+            "examples": [
+              "Biomethane",
+              "Biohydrogen"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

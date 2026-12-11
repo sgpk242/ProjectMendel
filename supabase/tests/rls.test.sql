@@ -12,7 +12,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(41);
+select plan(49);
 
 -- ------------------------------------------------------------- fixtures ---
 -- Inserted as the table owner, so RLS doesn't apply here.
@@ -178,6 +178,36 @@ select throws_ok(
      values ('11111111-1111-1111-1111-111111111111', 1373, 'x', 'b0000000-0000-0000-0000-0000000000ff') $$,
   '42501', null, 'cannot link a GRAS notice to another user''s product'
 );
+select throws_ok(
+  $$ update gras_notices set review_status = 'bogus' where grn = 1375 $$,
+  '23514', null, 'a GRAS notice''s review status is none / pending / resolved / dismissed (025)'
+);
+
+select lives_ok(
+  $$ insert into product_idea_classes (product_idea_id, class_id, confidence)
+     values ('b0000000-0000-0000-0000-000000000002', 'steviol_mogrosides', 0.9) $$,
+  'owner can place their product in a class (025)'
+);
+select throws_ok(
+  $$ insert into product_idea_classes (product_idea_id, class_id)
+     values ('b0000000-0000-0000-0000-0000000000ff', 'hmos') $$,
+  '42501', null, 'cannot place another user''s product in a class'
+);
+select lives_ok(
+  $$ insert into watched_product_classes (user_id, class_id)
+     values ('11111111-1111-1111-1111-111111111111', 'sweeteners') $$,
+  'owner can watch a class'
+);
+select throws_ok(
+  $$ insert into watched_product_classes (user_id, class_id)
+     values ('22222222-2222-2222-2222-222222222222', 'sweeteners') $$,
+  '42501', null, 'cannot watch a class for another user'
+);
+select throws_ok(
+  $$ insert into product_class_additions (user_id, class_id, parent_id, name)
+     values ('22222222-2222-2222-2222-222222222222', 'x', 'sweeteners', 'X') $$,
+  '42501', null, 'cannot add a class to another user''s map'
+);
 
 -- ------------------------------------------------- as the other user ---
 
@@ -189,6 +219,8 @@ select is((select count(*)::int from product_aliases), 0, 'other user sees none 
 select is((select count(*)::int from product_companies), 0, 'other user sees none of the owner''s suppliers and buyers');
 select is((select count(*)::int from market_estimates), 0, 'other user sees none of the owner''s market estimates');
 select is((select count(*)::int from gras_notices), 0, 'other user sees none of the owner''s GRAS notices');
+select is((select count(*)::int from product_idea_classes), 0, 'other user sees none of the owner''s product classes');
+select is((select count(*)::int from watched_product_classes), 0, 'other user sees none of the owner''s watched classes');
 
 update source_product_ideas set context = 'hijacked';
 

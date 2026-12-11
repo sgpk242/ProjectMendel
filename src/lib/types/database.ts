@@ -349,6 +349,7 @@ export type Database = {
           research_status: Database['public']['Enums']['compound_status'] | null;
           research_error: string | null;
           researched_at: string | null;
+          classified_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -371,6 +372,7 @@ export type Database = {
           research_status?: Database['public']['Enums']['compound_status'] | null;
           research_error?: string | null;
           researched_at?: string | null;
+          classified_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -393,6 +395,7 @@ export type Database = {
           research_status?: Database['public']['Enums']['compound_status'] | null;
           research_error?: string | null;
           researched_at?: string | null;
+          classified_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -755,6 +758,11 @@ export type Database = {
           product_idea_id: string | null;
           first_seen_at: string;
           updated_at: string;
+          class_id: string | null;
+          class_confidence: number | null;
+          proposed_class: Json | null;
+          short_name: string | null;
+          review_status: string;
         };
         Insert: {
           id?: string;
@@ -775,6 +783,11 @@ export type Database = {
           product_idea_id?: string | null;
           first_seen_at?: string;
           updated_at?: string;
+          class_id?: string | null;
+          class_confidence?: number | null;
+          proposed_class?: Json | null;
+          short_name?: string | null;
+          review_status?: string;
         };
         Update: {
           id?: string;
@@ -795,6 +808,11 @@ export type Database = {
           product_idea_id?: string | null;
           first_seen_at?: string;
           updated_at?: string;
+          class_id?: string | null;
+          class_confidence?: number | null;
+          proposed_class?: Json | null;
+          short_name?: string | null;
+          review_status?: string;
         };
         Relationships: [
           {
@@ -806,6 +824,89 @@ export type Database = {
           },
           {
             foreignKeyName: 'gras_notices_product_idea_id_fkey';
+            columns: ['product_idea_id'];
+            isOneToOne: false;
+            referencedRelation: 'product_ideas';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      product_class_additions: {
+        Row: {
+          id: string;
+          user_id: string;
+          class_id: string;
+          parent_id: string;
+          name: string;
+          examples: string[];
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          class_id: string;
+          parent_id: string;
+          name: string;
+          examples?: string[];
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          class_id?: string;
+          parent_id?: string;
+          name?: string;
+          examples?: string[];
+          note?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      watched_product_classes: {
+        Row: {
+          user_id: string;
+          class_id: string;
+          created_at: string;
+        };
+        Insert: {
+          user_id: string;
+          class_id: string;
+          created_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          class_id?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      product_idea_classes: {
+        Row: {
+          product_idea_id: string;
+          class_id: string;
+          confidence: number | null;
+          assigned_by: string;
+          created_at: string;
+        };
+        Insert: {
+          product_idea_id: string;
+          class_id: string;
+          confidence?: number | null;
+          assigned_by?: string;
+          created_at?: string;
+        };
+        Update: {
+          product_idea_id?: string;
+          class_id?: string;
+          confidence?: number | null;
+          assigned_by?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'product_idea_classes_product_idea_id_fkey';
             columns: ['product_idea_id'];
             isOneToOne: false;
             referencedRelation: 'product_ideas';

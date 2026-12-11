@@ -1,25 +1,25 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { findOrCreateCompanies, normalizeCompanyName } from '@/lib/companies';
-import { aliasEntries, matchProduct } from '@/lib/compound-names';
-import type { MoleculeClass } from '@/lib/constants';
-import { saveAliases } from '@/lib/product-aliases';
-import { normalizeName, resolveCompounds, type CompoundLookup } from '@/lib/pubchem';
-import { loadAll } from '@/lib/supabase/load-all';
-import type { Database } from '@/lib/types/database';
+import type { GrasMatch } from '@/lib/constants';
+import { classifyIntoClasses, type ClassifyItem, type ClassResult } from '@/lib/product-classes/classify';
+import { loadClassMap, saveModelClasses } from '@/lib/product-classes/store';
+import { watchedBy, type ClassMap } from '@/lib/product-classes/tree';
+import { resolveCompounds } from '@/lib/pubchem';
+import type { Database, Json } from '@/lib/types/database';
 
-import { classifyFamilies, type FamilyNotice, type FamilyResult, type TrackedProduct } from './family';
-import { fetchNoticeDetail, fetchNoticeList, grasNoticeUrl, type GrasDetail, type GrasListRow } from './fda';
-import { decideNotice, developerDetail } from './match';
-import { notifierCompanyKeys, notifierCompanyName } from './notifier';
+import { applyNoticeMatches, knownCompanyFinder, type NoticeToApply, type Resolve } from './apply';
+import { fetchNoticeDetail, fetchNoticeList, type GrasDetail, type GrasListRow } from './fda';
+import { decideNotice } from './match';
+import { notifierCompanyName } from './notifier';
 
 type Supabase = SupabaseClient<Database>;
 
 /**
  * "Check GRAS notices": read page 1 of FDA's inventory, update the letter
- * of notices seen before, and for each new notice decide (`decideNotice`)
- * whether to record it on a known company, add its company and product
- * (same family as a rated product), or only list it.
+ * of notices seen before, place each new notice (and any earlier notice
+ * not yet classified) in the product class map, and decide
+ * (`decideNotice`) whether to record it on a known company, add its company
+ * and product (a watched class), send it to review, or only list it.
  */
 
 export type GrasCheckOutcome = {
@@ -29,10 +29,13 @@ export type GrasCheckOutcome = {
   added: number;
   /** Notices seen before whose FDA letter changed. */
   updated: number;
+  /** Notices seen before that were classified on this check. */
+  reclassified: number;
   linkedCompany: number;
   addedFamily: number;
+  needReview: number;
   notTracked: number;
-  /** Family names of 'family' matches, for the result line. */
+  /** Class names of 'family' matches, for the result line. */
   families: string[];
   errors: string[];
 };
@@ -40,21 +43,35 @@ export type GrasCheckOutcome = {
 export type GrasDeps = {
   fetchList: () => Promise<GrasListRow[]>;
   fetchDetail: (grn: number) => Promise<GrasDetail>;
-  classify: (notices: FamilyNotice[], tracked: TrackedProduct[]) => Promise<Map<number, FamilyResult>>;
-  resolve: (supabase: Supabase, compounds: { name: string; aliases: string[] }[]) => Promise<(CompoundLookup | null)[]>;
+  loadClasses: (supabase: Supabase) => Promise<{ map: ClassMap; watched: Set<string> }>;
+  classify: (items: ClassifyItem[], map: ClassMap) => Promise<Map<string, ClassResult>>;
+  resolve: Resolve;
   now: () => Date;
 };
 
 const defaultDeps: GrasDeps = {
   fetchList: fetchNoticeList,
   fetchDetail: fetchNoticeDetail,
-  classify: (notices, tracked) => classifyFamilies(notices, tracked),
+  loadClasses: loadClassMap,
+  classify: (items, map) => classifyIntoClasses(items, map, 'notice'),
   resolve: resolveCompounds,
   now: () => new Date(),
 };
 
 /** Detail pages fetched at once. */
 const DETAIL_CONCURRENCY = 4;
+
+type Candidate = {
+  grn: number;
+  substance: string;
+  intendedUse: string | null;
+  notifierName: string | null;
+  fdaLetter: string | null;
+  /** New: the FDA page read on this check. Absent for an earlier notice being classified. */
+  fresh: { row: GrasListRow; detail: GrasDetail } | null;
+  /** Earlier notice: its stored row. */
+  stored: { id: string; match: GrasMatch; companyId: string | null; productId: string | null } | null;
+};
 
 export async function runGrasCheck(
   supabase: Supabase,
@@ -66,8 +83,10 @@ export async function runGrasCheck(
     checked: 0,
     added: 0,
     updated: 0,
+    reclassified: 0,
     linkedCompany: 0,
     addedFamily: 0,
+    needReview: 0,
     notTracked: 0,
     families: [],
     errors: [],
@@ -108,8 +127,6 @@ export async function runGrasCheck(
 
   // ---- new notices: their detail pages ----
   const fresh = list.filter((r) => !seen.has(r.grn));
-  if (fresh.length === 0) return outcome;
-
   const details = new Map<number, GrasDetail>();
   for (let i = 0; i < fresh.length; i += DETAIL_CONCURRENCY) {
     const slice = fresh.slice(i, i + DETAIL_CONCURRENCY);
@@ -121,234 +138,205 @@ export async function runGrasCheck(
       else outcome.errors.push(`GRN ${grn}: ${s.reason instanceof Error ? s.reason.message : String(s.reason)}`);
     });
   }
-  const notices = fresh
+
+  const candidates: Candidate[] = fresh
     .filter((r) => details.has(r.grn))
     .map((r) => {
       const d = details.get(r.grn)!;
       return {
-        row: r,
-        detail: d,
+        grn: r.grn,
         substance: d.substance || r.substance,
+        intendedUse: d.intendedUse,
         notifierName: notifierCompanyName(d.notifier),
+        fdaLetter: d.fdaLetter ?? r.fdaLetter,
+        fresh: { row: r, detail: d },
+        stored: null,
       };
     });
-  if (notices.length === 0) return outcome;
 
-  // ---- notifier → known company ----
-  const companies = await loadAll((from, to) =>
-    supabase.from('companies').select('id, name_normalized').eq('user_id', userId).range(from, to),
-  );
-  const companyByKey = new Map(companies.map((c) => [c.name_normalized, c.id]));
-  const knownCompany = (name: string | null) => {
-    if (!name) return null;
-    for (const key of notifierCompanyKeys(name)) {
-      const id = companyByKey.get(key);
-      if (id) return id;
-    }
-    return null;
-  };
-
-  // ---- product family (one Groq pass over every new notice) ----
-  const rated = await loadAll((from, to) =>
-    supabase
-      .from('product_ideas')
-      .select('id, name, molecule_class, interest_rating')
-      .eq('user_id', userId)
-      .gte('interest_rating', 1)
-      .order('interest_rating', { ascending: false })
-      .range(from, to),
-  );
-  let families = new Map<number, FamilyResult>();
-  try {
-    families = await deps.classify(
-      notices.map((n) => ({ grn: n.row.grn, substance: n.substance, intendedUse: n.detail.intendedUse })),
-      rated.map((p) => ({ id: p.id, name: p.name, moleculeClass: p.molecule_class })),
-    );
-  } catch (err) {
-    // Without families, known companies still get their notices; the rest wait as "not tracked".
-    outcome.errors.push(`Product families: ${err instanceof Error ? err.message : String(err)}`);
-  }
-
-  const decided = notices.map((n) => {
-    const companyId = knownCompany(n.notifierName);
-    const family = families.get(n.row.grn) ?? null;
-    return { ...n, companyId, family, decision: decideNotice(n, companyId, family) };
-  });
-
-  // ---- products for matched notices: existing (CID / alias), else created ----
-  const matched = decided.filter((d) => d.decision.match !== 'none');
-  const productIdByGrn = await findOrCreateProducts(
-    supabase,
-    userId,
-    matched.map((d) => ({
-      grn: d.row.grn,
-      name: d.decision.productName!,
-      substance: d.substance,
-      moleculeClass: d.family?.moleculeClass ?? null,
-    })),
-    deps.resolve,
-  );
-
-  // ---- new companies (family matches) ----
-  const toCreate = matched.filter((d) => d.decision.createCompany && d.notifierName);
-  const createdIds =
-    toCreate.length > 0
-      ? await findOrCreateCompanies(
-          supabase,
-          userId,
-          toCreate.map((d) => d.notifierName!),
-        )
-      : new Map<string, string>();
-  for (const d of toCreate) {
-    d.companyId = createdIds.get(normalizeCompanyName(d.notifierName!)) ?? null;
-  }
-
-  // ---- developer links ----
-  const links = new Map<string, Database['public']['Tables']['product_companies']['Insert']>();
-  for (const d of matched) {
-    const productId = productIdByGrn.get(d.row.grn);
-    if (!productId || !d.companyId) continue;
-    const key = `${productId}|${d.companyId}`;
-    if (links.has(key)) continue;
-    links.set(key, {
-      product_idea_id: productId,
-      company_id: d.companyId,
-      role: 'developer',
-      detail: developerDetail(d.row.grn, d.detail.fdaLetter ?? d.row.fdaLetter, d.detail.intendedUse),
-      evidence_url: grasNoticeUrl(d.row.grn),
-      found_by: 'gras',
+  // ---- earlier notices never classified (checked before the class map, or the model failed) ----
+  const { data: unclassified, error: unclassifiedError } = await supabase
+    .from('gras_notices')
+    .select('id, grn, substance, intended_use, notifier, fda_letter, match, company_id, product_idea_id')
+    .eq('user_id', userId)
+    .is('class_id', null)
+    .eq('review_status', 'none');
+  if (unclassifiedError) throw new Error(`Failed to load GRAS notices: ${unclassifiedError.message}`);
+  for (const r of unclassified ?? []) {
+    candidates.push({
+      grn: r.grn,
+      substance: r.substance,
+      intendedUse: r.intended_use,
+      notifierName: notifierCompanyName(r.notifier),
+      fdaLetter: r.fda_letter,
+      fresh: null,
+      stored: { id: r.id, match: r.match, companyId: r.company_id, productId: r.product_idea_id },
     });
   }
-  if (links.size > 0) {
-    const { error } = await supabase
-      .from('product_companies')
-      .upsert([...links.values()], { onConflict: 'product_idea_id,company_id,role', ignoreDuplicates: true });
-    if (error) outcome.errors.push(`Saving developers: ${error.message}`);
+  if (candidates.length === 0) return outcome;
+
+  // ---- class map placement (Groq) ----
+  const { map, watched } = await deps.loadClasses(supabase);
+  let classes = new Map<string, ClassResult>();
+  try {
+    classes = await deps.classify(
+      candidates.map((c) => ({ key: String(c.grn), name: c.substance, context: c.intendedUse })),
+      map,
+    );
+  } catch (err) {
+    // Without classes, known companies still get their notices; the rest are classified next check.
+    outcome.errors.push(`Product classes: ${err instanceof Error ? err.message : String(err)}`);
   }
 
-  // ---- record every new notice ----
-  const rows: Database['public']['Tables']['gras_notices']['Insert'][] = decided.map((d) => {
-    const productId = d.decision.match === 'none' ? null : (productIdByGrn.get(d.row.grn) ?? null);
-    const match = d.decision.match !== 'none' && productId && d.companyId ? d.decision.match : 'none';
-    if (match === 'company') outcome.linkedCompany++;
-    else if (match === 'family') {
-      outcome.addedFamily++;
-      if (d.family?.family && !outcome.families.includes(d.family.family)) outcome.families.push(d.family.family);
-    } else outcome.notTracked++;
-    return {
-      user_id: userId,
-      grn: d.row.grn,
+  const knownCompany = await knownCompanyFinder(supabase, userId);
+
+  const decided = candidates.map((c) => {
+    const cls = classes.get(String(c.grn)) ?? null;
+    const watchedClassId = watchedBy(map, cls?.classIds[0] ?? null, watched);
+    // An earlier notice already linked keeps its match; it only gains a class.
+    const keep = c.stored && c.stored.match !== 'none';
+    const companyId = keep ? c.stored!.companyId : knownCompany(c.notifierName);
+    const decision = keep
+      ? { match: c.stored!.match, productName: null, createCompany: false, review: 'none' as const }
+      : decideNotice(c, companyId, cls, watchedClassId);
+    return { ...c, cls, companyId, decision };
+  });
+
+  // ---- products, companies and developer links for matched notices ----
+  const toApply: NoticeToApply[] = decided
+    .filter((d) => d.decision.match !== 'none' && d.decision.productName)
+    .map((d) => ({
+      grn: d.grn,
       substance: d.substance,
-      intended_use: d.detail.intendedUse,
-      basis: d.detail.basis,
-      notifier: d.detail.notifier,
-      notifier_address: d.detail.notifierAddress,
-      fda_letter: d.detail.fdaLetter ?? d.row.fdaLetter,
-      letter_url: d.detail.letterUrl ?? d.row.letterUrl,
-      notice_pdf_url: d.detail.noticePdfUrl,
-      closure_date: d.detail.closureDate ?? d.row.closureDate,
+      productName: d.decision.productName!,
+      moleculeClass: d.cls?.moleculeClass ?? null,
+      notifierName: d.notifierName,
+      companyId: d.companyId,
+      createCompany: d.decision.createCompany,
+      fdaLetter: d.fdaLetter,
+      intendedUse: d.intendedUse,
+      classIds: d.cls?.classIds ?? [],
+      confidence: d.cls?.confidence ?? 0,
+    }));
+  const applied = await applyNoticeMatches(supabase, userId, toApply, deps.resolve, nowIso, outcome.errors);
+
+  // An earlier linked notice's product gets the notice's classes too.
+  for (const d of decided) {
+    if (!d.stored || d.stored.match === 'none' || !d.stored.productId || !d.cls?.classIds.length) continue;
+    try {
+      await saveModelClasses(supabase, d.stored.productId, d.cls, nowIso);
+    } catch (err) {
+      outcome.errors.push(`GRN ${d.grn}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  // ---- record ----
+  const classFields = (d: (typeof decided)[number]) => ({
+    class_id: d.cls?.classIds[0] ?? null,
+    class_confidence: d.cls ? d.cls.confidence : null,
+    proposed_class: (d.cls?.proposedClass ?? null) as Json,
+    short_name: d.cls?.shortName ?? null,
+    review_status: d.decision.review,
+  });
+
+  const newRows: Database['public']['Tables']['gras_notices']['Insert'][] = [];
+  for (const d of decided) {
+    const linked = applied.get(d.grn);
+    let match: GrasMatch = d.decision.match;
+    let companyId = d.companyId;
+    let productId: string | null = null;
+    if (!d.stored || d.stored.match === 'none') {
+      if (match !== 'none') {
+        productId = linked?.productId ?? null;
+        companyId = linked?.companyId ?? companyId;
+        if (!productId || !companyId) match = 'none';
+      }
+    }
+    const className = d.cls?.classIds[0] ? (map.byId.get(d.cls.classIds[0])?.name ?? null) : null;
+
+    if (d.decision.review === 'pending') outcome.needReview++;
+    if (!d.stored || d.stored.match === 'none') {
+      if (match === 'family') {
+        outcome.addedFamily++;
+        if (className && !outcome.families.includes(className)) outcome.families.push(className);
+      } else if (match === 'company' && !d.stored) outcome.linkedCompany++;
+      else if (!d.stored && d.decision.review !== 'pending') outcome.notTracked++;
+    }
+
+    if (d.stored) {
+      if (!d.cls) continue; // still unclassified: try again next check
+      outcome.reclassified++;
+      const update: Database['public']['Tables']['gras_notices']['Update'] = { ...classFields(d), updated_at: nowIso };
+      if (d.stored.match === 'none') {
+        Object.assign(update, {
+          match,
+          family: match === 'family' ? className : null,
+          company_id: companyId,
+          product_idea_id: productId,
+        });
+      } else {
+        update.family = className;
+      }
+      const { error } = await supabase.from('gras_notices').update(update).eq('id', d.stored.id);
+      if (error) outcome.errors.push(`GRN ${d.grn}: ${error.message}`);
+      continue;
+    }
+
+    const { row, detail } = d.fresh!;
+    newRows.push({
+      user_id: userId,
+      grn: d.grn,
+      substance: d.substance,
+      intended_use: detail.intendedUse,
+      basis: detail.basis,
+      notifier: detail.notifier,
+      notifier_address: detail.notifierAddress,
+      fda_letter: d.fdaLetter,
+      letter_url: detail.letterUrl ?? row.letterUrl,
+      notice_pdf_url: detail.noticePdfUrl,
+      closure_date: detail.closureDate ?? row.closureDate,
       match,
-      family: d.family?.family ?? null,
+      family: className,
       // A known notifier is linked even when no product could be saved.
-      company_id: d.companyId,
+      company_id: companyId,
       product_idea_id: productId,
+      ...classFields(d),
       first_seen_at: nowIso,
       updated_at: nowIso,
-    };
-  });
-  const { error: insertError } = await supabase
-    .from('gras_notices')
-    .upsert(rows, { onConflict: 'user_id,grn', ignoreDuplicates: true });
-  if (insertError) throw new Error(`Failed to save GRAS notices: ${insertError.message}`);
-  outcome.added = rows.length;
+    });
+  }
+
+  if (newRows.length > 0) {
+    const { error: insertError } = await supabase
+      .from('gras_notices')
+      .upsert(newRows, { onConflict: 'user_id,grn', ignoreDuplicates: true });
+    if (insertError) throw new Error(`Failed to save GRAS notices: ${insertError.message}`);
+  }
+  outcome.added = newRows.length;
   return outcome;
 }
 
-type ProductWanted = { grn: number; name: string; substance: string; moleculeClass: MoleculeClass | null };
-
-/**
- * The product each matched notice is about: an existing product with the
- * same PubChem CID or any alias (its short name, or the full GRAS
- * substance), else a new unrated product. Returns GRN → product id.
- */
-async function findOrCreateProducts(
-  supabase: Supabase,
-  userId: string,
-  wanted: ProductWanted[],
-  resolve: GrasDeps['resolve'],
-): Promise<Map<number, string>> {
-  const byGrn = new Map<number, string>();
-  if (wanted.length === 0) return byGrn;
-
-  const [lookups, products, aliases] = await Promise.all([
-    resolve(
-      supabase,
-      wanted.map((w) => ({ name: w.name, aliases: [] })),
-    ),
-    loadAll((from, to) =>
-      supabase.from('product_ideas').select('id, name, pubchem_cid').eq('user_id', userId).range(from, to),
-    ),
-    loadAll((from, to) =>
-      supabase.from('product_aliases').select('product_idea_id, alias_normalized').eq('user_id', userId).range(from, to),
-    ),
-  ]);
-  const idByCid = new Map<number, string>();
-  const idByAlias = new Map<string, string>();
-  for (const p of products) {
-    if (p.pubchem_cid !== null) idByCid.set(p.pubchem_cid, p.id);
-    idByAlias.set(normalizeName(p.name), p.id);
-  }
-  for (const a of aliases) idByAlias.set(a.alias_normalized, a.product_idea_id);
-
-  const named = (w: ProductWanted) => ({ name: w.name, aliases: w.substance !== w.name ? [w.substance] : [], brands: [] });
-  const aliasRows: Parameters<typeof saveAliases>[2] = [];
-
-  for (const [i, w] of wanted.entries()) {
-    const lookup = lookups[i];
-    let id = matchProduct(named(w), lookup, idByCid, idByAlias);
-    if (!id) {
-      const { data, error } = await supabase
-        .from('product_ideas')
-        .insert({
-          user_id: userId,
-          name: w.name,
-          pubchem_cid: lookup?.cid ?? null,
-          canonical_name: lookup?.canonicalName ?? null,
-          synonyms: lookup?.synonyms ?? [],
-          molecule_class: w.moleculeClass,
-        })
-        .select('id')
-        .single();
-      if (error || !data) continue; // e.g. a name taken since the aliases were read; left unlinked
-      id = data.id;
-      if (lookup?.cid != null) idByCid.set(lookup.cid, id);
-      for (const synonym of [lookup?.canonicalName, ...(lookup?.synonyms ?? [])]) {
-        const normalized = synonym ? normalizeName(synonym) : '';
-        if (normalized) aliasRows.push({ productId: id, entry: { alias: synonym!, normalized, kind: 'pubchem' }, sourceId: null });
-      }
-    }
-    for (const entry of aliasEntries(named(w))) {
-      idByAlias.set(entry.normalized, id);
-      aliasRows.unshift({ productId: id, entry, sourceId: null });
-    }
-    byGrn.set(w.grn, id);
-  }
-
-  await saveAliases(supabase, userId, aliasRows);
-  return byGrn;
-}
-
-/** "3 new: 1 from a company you track, 1 added (human milk oligosaccharides), 1 outside your product families". */
-export function grasCheckMessage(o: Pick<GrasCheckOutcome, 'checked' | 'added' | 'updated' | 'linkedCompany' | 'addedFamily' | 'notTracked' | 'families' | 'errors'>): string {
+/** "3 new: 1 from a company you track, 1 added (Human Milk Oligosaccharides), 1 needs review, 1 outside your watched classes". */
+export function grasCheckMessage(
+  o: Pick<
+    GrasCheckOutcome,
+    'checked' | 'added' | 'updated' | 'reclassified' | 'linkedCompany' | 'addedFamily' | 'needReview' | 'notTracked' | 'families' | 'errors'
+  >,
+): string {
   const parts: string[] = [];
-  if (o.added === 0) parts.push(`No new notices (${o.checked} checked)`);
-  else {
-    const detail: string[] = [];
-    if (o.linkedCompany) detail.push(`${o.linkedCompany} from ${o.linkedCompany === 1 ? 'a company' : 'companies'} you track`);
-    if (o.addedFamily) detail.push(`${o.addedFamily} added${o.families.length ? ` (${o.families.join(', ')})` : ''}`);
-    if (o.notTracked) detail.push(`${o.notTracked} outside your product families`);
-    parts.push(`${o.added} new: ${detail.join(', ')}`);
-  }
+  const detail: string[] = [];
+  if (o.linkedCompany) detail.push(`${o.linkedCompany} from ${o.linkedCompany === 1 ? 'a company' : 'companies'} you track`);
+  if (o.addedFamily) detail.push(`${o.addedFamily} added${o.families.length ? ` (${o.families.join(', ')})` : ''}`);
+  if (o.needReview) detail.push(`${o.needReview} ${o.needReview === 1 ? 'needs' : 'need'} review on Maintenance`);
+  if (o.notTracked) detail.push(`${o.notTracked} outside your watched classes`);
+
+  const head = [
+    o.added ? `${o.added} new` : `No new notices (${o.checked} checked)`,
+    o.reclassified ? `${o.reclassified} earlier ${o.reclassified === 1 ? 'notice' : 'notices'} classified` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  parts.push(detail.length ? `${head}: ${detail.join(', ')}` : head);
   if (o.updated) parts.push(`${o.updated} with a new FDA letter`);
   const message = parts.join('; ');
   return o.errors.length ? `${message}. Errors: ${o.errors.join('; ')}` : message;

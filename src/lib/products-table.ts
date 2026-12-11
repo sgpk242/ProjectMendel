@@ -27,7 +27,12 @@ export type ProductRow = {
   /** True when the market figures are for the parent category. */
   categoryLevel: boolean;
   researchedAt: string | null;
+  /** Product class map ids the product is placed in. */
+  classIds: string[];
 };
+
+/** A class in the /products filter: `ids` is the class and every class under it. */
+export type ProductClassOption = { id: string; name: string; depth: number; ids: string[] };
 
 export type StatusFilter = 'active' | 'rated' | 'unrated' | 'delisted';
 export type MarketFilter = 'all' | 'industrial' | 'pharma' | 'untagged';
@@ -37,6 +42,8 @@ export type ProductFilters = {
   status: StatusFilter;
   market: MarketFilter;
   moleculeClass: MoleculeClass | 'all';
+  /** A product class and every class under it (see `descendantIds()`); null = any class. */
+  productClassIds?: string[] | null;
 };
 
 export const SORT_KEYS = ['name', 'rating', 'sources', 'marketSize', 'cagr', 'companies', 'lastActivity'] as const;
@@ -70,12 +77,18 @@ function matchesQuery(row: ProductRow, query: string): boolean {
   return haystacks.some((h) => words.every((w) => h.includes(w)));
 }
 
+/** In the chosen class or under it. */
+function matchesProductClass(row: ProductRow, classIds: string[] | null): boolean {
+  return !classIds || row.classIds.some((id) => classIds.includes(id));
+}
+
 export function filterProducts(rows: ProductRow[], filters: ProductFilters): ProductRow[] {
   return rows.filter(
     (row) =>
       matchesStatus(row, filters.status) &&
       matchesMarket(row, filters.market) &&
       (filters.moleculeClass === 'all' || row.moleculeClass === filters.moleculeClass) &&
+      matchesProductClass(row, filters.productClassIds ?? null) &&
       matchesQuery(row, filters.query),
   );
 }

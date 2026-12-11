@@ -1,10 +1,17 @@
+import Link from 'next/link';
+
 import { CompoundMergeReview } from '@/components/maintenance/compound-merge-review';
+import { GrasClassReview, type ReviewNotice } from '@/components/maintenance/gras-class-review';
 import { MarketTagRunner } from '@/components/maintenance/market-tag-runner';
 import { MoleculeClassRunner } from '@/components/maintenance/molecule-class-runner';
+import { ProductClassRunner } from '@/components/maintenance/product-class-runner';
 import { ReextractRunner } from '@/components/maintenance/reextract-runner';
 import { ResearchRunner } from '@/components/maintenance/research-runner';
 import { buildMergePlan } from '@/lib/compound-merge';
 import { PageShell } from '@/components/ui/page-shell';
+import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
+import { loadClassMap } from '@/lib/product-classes/store';
+import { QueryError, isMissingSchemaError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
 
 /** One-off data maintenance tasks: each previews before it writes. */
@@ -40,6 +47,44 @@ export default async function MaintenancePage() {
       .is('researched_at', null),
   ]);
 
+  // Product class map (025): the GRAS review queue and the products backfill.
+  let classes: { notices: ReviewNotice[]; options: { id: string; label: string }[]; rootId: string; pending: number } | null = null;
+  let classSchemaError: string | null = null;
+  try {
+    const { map } = await loadClassMap(supabase);
+    const [{ data: pendingNotices, error: noticeError }, { count: pendingProducts, error: countError }] = await Promise.all([
+      supabase
+        .from('gras_notices')
+        .select('grn, substance, intended_use, notifier, class_id, class_confidence, proposed_class')
+        .eq('review_status', 'pending')
+        .order('grn', { ascending: false }),
+      supabase
+        .from('product_ideas')
+        .select('id', { count: 'exact', head: true })
+        .is('classified_at', null)
+        .or('interest_rating.is.null,interest_rating.gte.1'),
+    ]);
+    if (noticeError) throw new QueryError(noticeError);
+    if (countError) throw new QueryError(countError);
+    classes = {
+      rootId: map.rootId,
+      options: map.list.map((c) => ({ id: c.id, label: c.path.join(' › ') })),
+      pending: pendingProducts ?? 0,
+      notices: (pendingNotices ?? []).map((n) => ({
+        grn: n.grn,
+        substance: n.substance,
+        intendedUse: n.intended_use,
+        notifier: n.notifier,
+        classId: n.class_id,
+        confidence: n.class_confidence,
+        proposed: (n.proposed_class ?? null) as ReviewNotice['proposed'],
+      })),
+    };
+  } catch (err) {
+    if (!(err instanceof QueryError) || !isMissingSchemaError(err)) throw err;
+    classSchemaError = err.message;
+  }
+
   return (
     <PageShell email={user?.email}>
       <h1 className="text-2xl font-semibold tracking-tight">Maintenance</h1>
@@ -47,6 +92,26 @@ export default async function MaintenancePage() {
         Run these in order: each step works best on the data the previous one cleaned up. A step with
         nothing left to do says so; skip it.
       </p>
+
+      <section id="gras-review" className="mt-6 rounded-lg border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold tracking-tight">Review GRAS notice classes</h2>
+        <p className="mt-1 text-sm text-muted">
+          GRAS notices the model couldn&apos;t place in the{' '}
+          <Link href="/product-class-tree" className="text-accent hover:underline">
+            Product Class Tree
+          </Link>{' '}
+          with at least 70% confidence, or for which it proposed a new class. Place each in a class, add a
+          new class to the map, or dismiss it. A notice placed in a watched class from a company you
+          don&apos;t track yet adds the company and product.
+        </p>
+        <div className="mt-4">
+          {classes ? (
+            <GrasClassReview notices={classes.notices} classes={classes.options} rootId={classes.rootId} />
+          ) : (
+            <SchemaBehindNotice message={classSchemaError ?? ''} />
+          )}
+        </div>
+      </section>
 
       <section className="mt-6 rounded-lg border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold tracking-tight">
@@ -92,10 +157,27 @@ export default async function MaintenancePage() {
         </div>
       </section>
 
+      <section id="product-classes" className="mt-6 rounded-lg border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold tracking-tight">
+          <span className="text-accent">Step 4.</span> Classify products into the class map
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Places each product in the{' '}
+          <Link href="/product-class-tree" className="text-accent hover:underline">
+            Product Class Tree
+          </Link>{' '}
+          by end use (a product can sit in several classes), rated products first; de-listed ones are
+          skipped. New products are classified after extraction; this covers the ones already in your
+          library. Classes you set by hand on a product page are never replaced.
+        </p>
+        <div className="mt-4">
+          {classes ? <ProductClassRunner pending={classes.pending} /> : <SchemaBehindNotice message={classSchemaError ?? ''} />}
+        </div>
+      </section>
 
       <section className="mt-6 rounded-lg border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold tracking-tight">
-          <span className="text-accent">Step 4.</span> Re-extract compounds from full text
+          <span className="text-accent">Step 5.</span> Re-extract compounds from full text
         </h2>
         <p className="mt-1 text-sm text-muted">
           Re-runs compound extraction over each source&apos;s full text, one source at a time. It
@@ -126,7 +208,7 @@ export default async function MaintenancePage() {
 
       <section className="mt-6 rounded-lg border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold tracking-tight">
-          <span className="text-accent">Step 5.</span> Research rated products
+          <span className="text-accent">Step 6.</span> Research rated products
         </h2>
         <p className="mt-1 text-sm text-muted">
           Researches market size, growth rate and main regions, suppliers and buyers, and applications from

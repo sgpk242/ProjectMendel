@@ -233,7 +233,7 @@ export type GrasMatch = (typeof GRAS_MATCHES)[number];
 
 export const GRAS_MATCH_LABELS: Record<GrasMatch, string> = {
   company: 'Your company',
-  family: 'Product family',
+  family: 'Watched class',
   none: 'Not tracked',
 };
 

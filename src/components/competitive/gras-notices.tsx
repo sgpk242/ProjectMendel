@@ -17,7 +17,10 @@ export type GrasNoticeRow = {
   letterUrl: string | null;
   closureDate: string | null;
   match: GrasMatch;
+  /** Name of the notice's class in the class map (for older notices, the product family). */
   family: string | null;
+  classId: string | null;
+  needsReview: boolean;
   companyId: string | null;
   productId: string | null;
   productName: string | null;
@@ -36,12 +39,14 @@ function formatDate(date: string): string {
 /**
  * FDA GRAS notices: "Check GRAS notices" reads the newest 50, and every
  * notice seen is listed with what it matched (a company you track, a
- * product family you track, or neither).
+ * watched product class, or neither), its class, and whether it waits
+ * for class review on /maintenance.
  */
 export function GrasNotices({ notices, showCompanyColumn = true }: { notices: GrasNoticeRow[]; showCompanyColumn?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [reviewLink, setReviewLink] = useState(false);
   const [matchedOnly, setMatchedOnly] = useState(false);
 
   async function check() {
@@ -49,8 +54,9 @@ export function GrasNotices({ notices, showCompanyColumn = true }: { notices: Gr
     setMessage(null);
     try {
       const res = await fetch('/api/gras/check', { method: 'POST' });
-      const body = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+      const body = (await res.json().catch(() => ({}))) as { message?: string; error?: string; needReview?: number };
       setMessage(res.ok ? (body.message ?? 'Done') : (body.error ?? `Check failed (${res.status})`));
+      setReviewLink(res.ok && (body.needReview ?? 0) > 0);
     } catch {
       setMessage('Check failed: network error');
     }
@@ -92,7 +98,19 @@ export function GrasNotices({ notices, showCompanyColumn = true }: { notices: Gr
               </button>
             </div>
           )}
-          {message && <p className="text-sm text-muted">{message}</p>}
+          {message && (
+            <p className="text-sm text-muted">
+              {message}
+              {reviewLink && (
+                <>
+                  {' '}
+                  <Link href="/maintenance#gras-review" className="text-accent hover:underline">
+                    Review them →
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
         </div>
       )}
 
@@ -145,12 +163,24 @@ export function GrasNotices({ notices, showCompanyColumn = true }: { notices: Gr
                     {n.closureDate && <span className="block text-muted">{formatDate(n.closureDate)}</span>}
                   </td>
                   <td className="py-2 text-xs">
-                    <span
-                      className={`rounded px-1.5 py-0.5 font-medium ${MATCH_STYLES[n.match]}`}
-                      title={n.family ? `Product family: ${n.family}` : undefined}
-                    >
-                      {n.match === 'family' && n.family ? `Family: ${n.family}` : GRAS_MATCH_LABELS[n.match]}
-                    </span>
+                    {n.needsReview ? (
+                      <Link
+                        href="/maintenance#gras-review"
+                        className="rounded bg-yellow-500/15 px-1.5 py-0.5 font-medium text-yellow-300 hover:underline"
+                        title="The model wasn't sure of its class: review it on Maintenance"
+                      >
+                        Needs review
+                      </Link>
+                    ) : (
+                      <span className={`rounded px-1.5 py-0.5 font-medium ${MATCH_STYLES[n.match]}`}>
+                        {n.match === 'family' && n.family ? `Watched class: ${n.family}` : GRAS_MATCH_LABELS[n.match]}
+                      </span>
+                    )}
+                    {n.classId && n.family && n.match !== 'family' && (
+                      <Link href={`/product-class-tree#${n.classId}`} className="mt-1 block text-muted hover:text-accent hover:underline">
+                        {n.family}
+                      </Link>
+                    )}
                     {n.productId && n.productName && (
                       <Link href={`/product/${n.productId}`} className="mt-1 block text-accent hover:underline">
                         {n.productName}

@@ -136,10 +136,25 @@ A table of every compound found in your sources, rated or not.
 - **Search** by any name a product goes by: generic names, abbreviations,
   brand names.
 - **Filter** by status (rated / unrated / de-listed), market (industrial /
-  pharma / untagged) and molecule category.
+  pharma / untagged), molecule category and product class (a class includes
+  the classes under it; `/products?class=<id>` opens filtered).
 - **Sort** by interest, market size, growth rate, suppliers / buyers,
   number of sources or most recent activity.
 - **Rate** inline, and **Re-list** products you de-listed.
+
+### Product Class Tree (`/product-class-tree`)
+
+The product class map: biomanufactured products by commercial end use
+(Food, Beverage & Nutrition › Infant & Medical Nutrition › Human Milk
+Oligosaccharides, …), from `src/lib/product-classes/tree.json` plus classes
+you added from the GRAS review queue.
+
+- One card per end-use branch; sub-classes as a collapsible outline, with
+  examples, notes and "see also" links to related classes.
+- Product and GRAS notice counts per class, including the classes under it.
+- **☆ Watch** a class to have GRAS notices from new companies in it added.
+  Watching a branch covers everything under it.
+- Search by class name or example ("casein" → Dairy Proteins).
 
 ### Product page (`/product/[id]`)
 
@@ -237,9 +252,12 @@ The home for competitor tracking.
   - recorded on its company when the notifier is already in Mendel (a
     regional subsidiary such as "Novozymes North America" counts as
     Novozymes);
-  - added, company and product, when Groq places the product in the same
-    family as one you've rated (e.g. 3-FL beside 2'-FL);
-  - otherwise only listed.
+  - placed in the product class map by Groq, with a confidence;
+  - added, company and product, when the notifier is new and the class is
+    one you watch (at least 70% confidence);
+  - sent to review on `/maintenance` when the model is less than 70% sure or
+    proposes a new class;
+  - otherwise only listed, with its class.
 
   Notifiers are linked to the product as **developer**, with the FDA notice
   as evidence, and products created this way are unrated. Later checks
@@ -253,14 +271,20 @@ The home for competitor tracking.
 One-off and bulk data jobs, each scoped to your session. Run them in order;
 a step with nothing left to do says so.
 
+- **Review GRAS notice classes** (at the top, ongoing): notices the model
+  couldn't place with confidence. Use a class, add a new class to the map
+  (under any existing class), or dismiss.
+
 1. **Merge duplicate compounds:** reviewed before anything is written.
 2. **Tag compounds** as industrial / pharma.
 3. **Classify molecule categories** for existing compounds.
-4. **Re-extract compounds** from sources' full text. This covers sources read
+4. **Classify products into the class map** (rated first, de-listed
+   skipped). New products are classified after extraction.
+5. **Re-extract compounds** from sources' full text. This covers sources read
    the old way, failed or partial extractions, and anything extracted before
    brands, categories, production routes, companies and applications were
    collected.
-5. **Research rated products:** bulk market research, highest-rated first.
+6. **Research rated products:** bulk market research, highest-rated first.
 
 ### Mobile capture (Android)
 
@@ -364,12 +388,26 @@ reports "No posts found" (`emptyNewsrooms` in the run outcome).
 - reads new notices' pages, four at a time;
 - matches notifiers to `companies` (`notifier.ts`: agents dropped, parent
   names tried);
-- asks Groq for each new notice's short product name, molecule class and
-  family, in batches sized to `GROQ_TPM_LIMIT` (`family.ts`). The family
-  answer includes the rated products in the same family;
-- decides each notice's match (`match.ts`), finds or creates its product
-  (CID / alias) and company, links them as developer, and records every
-  notice in `gras_notices`.
+- asks Groq to place each new notice, and any earlier notice without a
+  class, in the product class map (`src/lib/product-classes/classify.ts`):
+  up to 3 classes, a confidence, a proposed new class when nothing fits, and
+  the short product name and molecule class, in batches sized to
+  `GROQ_TPM_LIMIT`;
+- decides each notice's match (`match.ts`: known company, watched class at
+  ≥ 0.70, review, or listed only); `apply.ts` finds or creates its product
+  (CID / alias) and company, links them as developer and gives the product
+  the notice's classes; every notice is recorded in `gras_notices`.
+
+`review.ts` resolves a notice from the review queue (use / add a class /
+dismiss) and re-decides it through the same path.
+
+### Product class map
+
+`src/lib/product-classes/`: `tree.json` is the base tree; `tree.ts` merges in
+the user's additions and computes paths, watched coverage, roll-up counts and
+search; `classify.ts` is the Groq classifier shared by products and GRAS
+notices; `store.ts` loads the merged map and saves product classes (the
+`/maintenance` backfill and the post-extraction step in `ingest.ts`).
 
 FDA pages saved as fixtures (`src/lib/gras/__fixtures__/`) keep the parsers
 honest.
@@ -446,6 +484,13 @@ and expensive later:
   years, USD values, CAGR, regions, quote). The product page shows the range
   across them, never an average. A product's previous research estimates are
   replaced when it is researched again.
+- **Product classes.** The class map's base lives in the repo
+  (`tree.json`), so class ids in `product_idea_classes`,
+  `watched_product_classes`, `product_class_additions` and
+  `gras_notices.class_id` are text, checked by the app rather than by foreign
+  keys. A product can have several classes; `assigned_by 'manual'` rows are
+  never replaced by the model, and `product_ideas.classified_at` marks
+  products the model has looked at.
 - **`signal_type`** (enum `feed_signal`) is set on feed items by Groq and
   copied to the source when an item is ingested. It's editable on the source
   page.

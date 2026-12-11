@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { CompanyDirectory } from '@/components/competitive/company-directory';
 import { GrasNotices, type GrasNoticeRow } from '@/components/competitive/gras-notices';
 import { loadGrasNotices } from '@/lib/gras/load';
@@ -96,8 +98,17 @@ export default async function CompetitiveIntelligencePage() {
       <h2 className="mt-10 text-base font-semibold tracking-tight text-muted">GRAS notices</h2>
       <p className="mt-1 text-sm text-muted">
         The newest 50 notices in FDA&apos;s GRAS Notice Inventory, pending ones included. A notice from a company in
-        Mendel is recorded on that company as a developer of its product. A notice from a new company is added, company
-        and product, only when the product is in the same family as one you&apos;ve rated. The rest are listed only.
+        Mendel is recorded on that company as a developer of its product. Every notice is placed in the{' '}
+        <Link href="/product-class-tree" className="text-accent hover:underline">
+          Product Class Tree
+        </Link>
+        ; a notice from a new company is added, company and product, only when it lands in a class you watch. Watch
+        classes on the tree to choose which new companies are added. Notices the model isn&apos;t sure about wait for
+        review on{' '}
+        <Link href="/maintenance#gras-review" className="text-accent hover:underline">
+          Maintenance
+        </Link>
+        . The rest are listed only.
       </p>
       {grasSchemaError ? <SchemaBehindNotice message={grasSchemaError} /> : <GrasNotices notices={grasNotices} />}
 

@@ -15,6 +15,7 @@ import {
   filterProducts,
   sortProducts,
   type MarketFilter,
+  type ProductClassOption,
   type ProductFilters,
   type ProductRow,
   type SortKey,
@@ -55,22 +56,32 @@ function formatDate(iso: string): string {
 }
 
 /** Searchable, filterable, sortable table of every product, with inline rating. */
-export function ProductTable({ rows }: { rows: ProductRow[] }) {
+export function ProductTable({
+  rows,
+  classOptions = [],
+  initialClass = null,
+}: {
+  rows: ProductRow[];
+  classOptions?: ProductClassOption[];
+  /** A product class to filter by first (`/products?class=<id>`). */
+  initialClass?: string | null;
+}) {
   const [filters, setFilters] = useState<ProductFilters>({
     query: '',
     status: 'active',
     market: 'all',
     moleculeClass: 'all',
   });
+  const [productClass, setProductClass] = useState<string>(initialClass ?? 'all');
   const [sort, setSort] = useState<{ key: SortKey; direction: 'asc' | 'desc' }>({
     key: 'rating',
     direction: 'desc',
   });
 
-  const visible = useMemo(
-    () => sortProducts(filterProducts(rows, filters), sort.key, sort.direction),
-    [rows, filters, sort],
-  );
+  const visible = useMemo(() => {
+    const productClassIds = classOptions.find((c) => c.id === productClass)?.ids ?? null;
+    return sortProducts(filterProducts(rows, { ...filters, productClassIds }), sort.key, sort.direction);
+  }, [rows, filters, sort, productClass, classOptions]);
 
   function toggleSort(key: SortKey) {
     setSort((prev) =>
@@ -121,6 +132,22 @@ export function ProductTable({ rows }: { rows: ProductRow[] }) {
             </option>
           ))}
         </select>
+        {classOptions.length > 0 ? (
+          <select
+            value={productClass}
+            onChange={(e) => setProductClass(e.target.value)}
+            className={`${selectClass} max-w-64`}
+            title="Product class (end use), including the classes under it"
+          >
+            <option value="all">All product classes</option>
+            {classOptions.map((c) => (
+              <option key={c.id} value={c.id}>
+                {'\u00a0\u00a0'.repeat(c.depth - 1)}
+                {c.name}
+              </option>
+            ))}
+          </select>
+        ) : null}
         <span className="text-sm text-muted">
           {visible.length} of {rows.length}
         </span>

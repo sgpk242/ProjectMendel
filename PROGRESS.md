@@ -83,6 +83,25 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **Where it shows:** every notice is listed in a GRAS notices section, with All / Matched filters, the FDA letter, and links to the company and product. Company pages show their notices. Product pages show the notifier under Developer.
   - **Not used:** the inventory's Excel export (it returns an error page) and Jina Reader (it blocks this FDA host for anonymous use).
   - **Not yet tested here:** the Groq family step had no live run (no Groq key in this environment). The parsers are tested against FDA pages saved on 2026-12-11.
+- **Product class map** (025): your tree of biomanufactured products by end use, committed as `src/lib/product-classes/tree.json` (8 branches, 64 classes). Classes you add from the review queue are stored per user and merged in.
+  - **Product Class Tree page** (`/product-class-tree`, in the nav after Products):
+    - one card per end-use branch, with sub-classes as a collapsible outline; Expand all / Collapse all;
+    - each class shows its examples, note and "see also" links (which jump to the related class);
+    - product and GRAS notice counts, including sub-classes; the product count links to `/products?class=<id>`;
+    - ☆ Watch on every class; watching a branch covers everything under it ("★ via branch");
+    - a search box (e.g. "casein" → Dairy Proteins) and a header with classified / unclassified product counts.
+  - **GRAS notices now use the map instead of "same product family":** each notice is placed in a class with a confidence.
+    - A notice from a company in Mendel is still recorded on it.
+    - A notice from a new company is added (company and product) only when its class is watched and the model is at least 70% sure.
+    - Below 70%, or when the model proposes a new class, the notice goes to **Review GRAS notice classes** at the top of `/maintenance`: use a class, add a new class to the map (name and parent, pre-filled from the proposal), or dismiss it.
+    - Notices checked before this change are classified on the next check, from their stored substance and intended use.
+    - The badge reads "Watched class: …" or "Needs review"; the notice's class links to the tree.
+  - **Products get classes too** (several allowed):
+    - `/maintenance` Step 4 classifies products already in the library (rated first, de-listed skipped);
+    - new products are classified after compound extraction;
+    - product pages show a "Classes" line: chips linking to the tree, "(uncertain)" below 70%, ✕ to remove, "+ class" to add. Hand edits are never replaced by the model.
+  - `/products` has a product-class filter (a class includes the classes under it).
+  - `/maintenance` steps renumbered: Step 4 is the class map; re-extract and research are now Steps 5 and 6.
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.
@@ -97,7 +116,12 @@ Reprioritized with you on 2026-12-10. Work top to bottom.
    - nothing from navigation or category pages gets in.
 
    Send any newsroom that brings in junk links or finds no posts. Pages built by JavaScript may read as empty; their RSS feed is the workaround. Newsrooms run on demand until #4 exists.
-2. **GRAS notices: live check (yours).** Click **Check GRAS notices** on Competitive Intelligence. Expect 50 notices listed: those from your companies linked, those in a family of your rated products added, and the rest "Not tracked". A second click should say "No new notices". Send any notice put in the wrong family, or a notifier that should have matched one of your companies.
+2. **GRAS notices and the class map: live check (yours).**
+   1. Run `/maintenance` Step 4 to classify your products.
+   2. Open **Product Class Tree**: check it matches your JSON, and watch the classes you care about (e.g. Human Milk Oligosaccharides, Sweet Proteins).
+   3. Click **Check GRAS notices** on Competitive Intelligence. Expect: notices from your companies linked; notices in watched classes added (company and product); uncertain ones under "Review GRAS notice classes" on `/maintenance`; the rest "Not tracked" with their class shown. A second click should say "No new notices".
+
+   Send any notice put in the wrong class, and any class the review queue keeps proposing. Watching a class later doesn't re-decide notices already checked; say if it should.
    Then a **patent scraper** (added 2026-12-11): new patent filings by tracked companies and on tracked products. Settle first:
    - the source: Google Patents, USPTO or EPO;
    - matching to companies (assignee) and products (aliases);
@@ -136,4 +160,5 @@ Reviewed with you on 2026-12-10. Closed since then: the `/maintenance` live run 
 3. **Undated-page filter (ongoing, looks good so far):** if a refresh reports many "undated" skips and few new items, send the refresh line.
 4. **Listing-page filter (ongoing):** it judges by link patterns and page titles. Send any category page that still gets through. A WordPress category two levels deep (`/category/a/b/`) is let through on purpose, because GEN files real articles at `/topics/<area>/<slug>/`.
 5. **Hosting (open, no decision yet):** which Vercel plan? Several routes set `maxDuration` 300, and extraction on Groq's free tier runs well past that.
-6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions? Claude's cloud session couldn't run them either on 2026-12-11: the Docker images' download hosts aren't on the environment's network allowlist. So the 022 and 024 cases in `rls.test.sql` haven't been run yet.
+6. **Database tests on your PC (open, no decision yet):** `npm run test:db` needs Docker Desktop. Install it, or rely on the checks run in Claude's sessions? Claude's cloud session couldn't run them either on 2026-12-11: the Docker images' download hosts aren't on the environment's network allowlist. So the 022, 024 and 025 cases in `rls.test.sql` haven't been run yet.
+7. **Product classes and merges (small, open):** merging duplicate products (`/maintenance` Step 1) keeps the survivor's classes; the absorbed product's classes are dropped, not moved. Merges normally run before classification, so this rarely matters. Say if merges should carry classes over.

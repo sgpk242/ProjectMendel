@@ -1,8 +1,12 @@
+import Link from 'next/link';
+
 import { ProductTable } from '@/components/products/product-table';
 import { PageShell } from '@/components/ui/page-shell';
 import { SchemaBehindNotice } from '@/components/ui/schema-behind-notice';
+import { loadClassMap } from '@/lib/product-classes/store';
+import { descendantIds } from '@/lib/product-classes/tree';
 import { summarizeMarket, type EstimateRow } from '@/lib/research/market-summary';
-import type { ProductRow } from '@/lib/products-table';
+import type { ProductClassOption, ProductRow } from '@/lib/products-table';
 import { loadAll } from '@/lib/supabase/load-all';
 import { QueryError, isMissingSchemaError } from '@/lib/supabase/schema-errors';
 import { createClient } from '@/lib/supabase/server';
@@ -14,20 +18,25 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
  * rate, including unrated products (only reachable from their sources
  * before) and de-listed ones (restorable here).
  */
-export default async function ProductsPage() {
+export default async function ProductsPage({ searchParams }: PageProps<'/products'>) {
+  const { class: classParam } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   let rows: ProductRow[] = [];
+  let classOptions: ProductClassOption[] = [];
   let schemaError: string | null = null;
   try {
     rows = await loadRows(supabase);
+    const { map } = await loadClassMap(supabase);
+    classOptions = map.list.map((c) => ({ id: c.id, name: c.name, depth: c.depth, ids: descendantIds(map, c.id) }));
   } catch (err) {
     if (!(err instanceof QueryError) || !isMissingSchemaError(err)) throw err;
     schemaError = err.message;
   }
+  const initialClass = typeof classParam === 'string' && classOptions.some((c) => c.id === classParam) ? classParam : null;
 
   if (schemaError) {
     return (
@@ -43,17 +52,21 @@ export default async function ProductsPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
       <p className="mt-2 text-muted">
         Every compound found in your sources. Search by any name or brand, rate, compare, and restore
-        de-listed ones.
+        de-listed ones. Filter by end use with the{' '}
+        <Link href="/product-class-tree" className="text-accent hover:underline">
+          Product Class Tree
+        </Link>
+        .
       </p>
       <div className="mt-6">
-        <ProductTable rows={rows} />
+        <ProductTable rows={rows} classOptions={classOptions} initialClass={initialClass} />
       </div>
     </PageShell>
   );
 }
 
 async function loadRows(supabase: Supabase): Promise<ProductRow[]> {
-  const [products, aliases, links, companies, estimates] = await Promise.all([
+  const [products, aliases, links, companies, estimates, classes] = await Promise.all([
     loadAll((from, to) =>
       supabase
         .from('product_ideas')
@@ -76,6 +89,7 @@ async function loadRows(supabase: Supabase): Promise<ProductRow[]> {
         )
         .range(from, to),
     ),
+    loadAll((from, to) => supabase.from('product_idea_classes').select('product_idea_id, class_id').range(from, to)),
   ]);
 
   const sourceIds = [...new Set(links.map((l) => l.source_id))];
@@ -97,6 +111,7 @@ async function loadRows(supabase: Supabase): Promise<ProductRow[]> {
   const linksById = group(links);
   const companiesById = group(companies);
   const estimatesById = group(estimates);
+  const classesById = group(classes);
 
   return products.map((p) => {
     const productLinks = linksById.get(p.id) ?? [];
@@ -120,6 +135,7 @@ async function loadRows(supabase: Supabase): Promise<ProductRow[]> {
       cagrMax: market?.cagr?.max ?? null,
       categoryLevel: market?.categoryLabel != null,
       researchedAt: p.researched_at,
+      classIds: (classesById.get(p.id) ?? []).map((c) => c.class_id),
     };
   });
 }

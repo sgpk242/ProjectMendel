@@ -19,12 +19,13 @@ const row = (over: Partial<ProductRow>): ProductRow => ({
   cagrMax: null,
   categoryLevel: false,
   researchedAt: null,
+  classIds: [],
   ...over,
 });
 
 const rows = [
-  row({ name: 'rebaudioside M', aliases: ['Reb M', 'EverSweet'], rating: 5, market: 'industrial', moleculeClass: 'small_molecule', sourceCount: 4, marketMaxUsdM: 845, lastActivity: '2026-11-01' }),
-  row({ name: 'monellin', aliases: ['Sweelin'], rating: null, market: 'industrial', moleculeClass: 'protein', sourceCount: 1, lastActivity: '2026-12-01' }),
+  row({ name: 'rebaudioside M', classIds: ['steviol_mogrosides', 'flavors_taste'], aliases: ['Reb M', 'EverSweet'], rating: 5, market: 'industrial', moleculeClass: 'small_molecule', sourceCount: 4, marketMaxUsdM: 845, lastActivity: '2026-11-01' }),
+  row({ name: 'monellin', classIds: ['sweet_proteins'], aliases: ['Sweelin'], rating: null, market: 'industrial', moleculeClass: 'protein', sourceCount: 1, lastActivity: '2026-12-01' }),
   row({ name: 'squalene', rating: 0, market: 'both', moleculeClass: 'lipid', sourceCount: 2 }),
   row({ name: 'insulin', rating: 3, market: 'pharma', moleculeClass: 'protein', sourceCount: 7, marketMaxUsdM: 20000 }),
 ];
@@ -58,6 +59,15 @@ describe('filterProducts', () => {
 
   it('filters by molecule category', () => {
     expect(names(filterProducts(rows, { ...all, moleculeClass: 'protein' }))).toEqual(['monellin', 'insulin']);
+  });
+});
+
+describe('filterProducts by product class', () => {
+  it('keeps products in the class or any class under it', () => {
+    const sweeteners = ['sweeteners', 'steviol_mogrosides', 'sweet_proteins', 'rare_sugars_polyols'];
+    expect(names(filterProducts(rows, { ...all, productClassIds: sweeteners }))).toEqual(['rebaudioside M', 'monellin']);
+    expect(names(filterProducts(rows, { ...all, productClassIds: ['sweet_proteins'] }))).toEqual(['monellin']);
+    expect(names(filterProducts(rows, { ...all, productClassIds: null }))).toHaveLength(3);
   });
 });
 
