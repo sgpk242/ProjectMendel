@@ -27,6 +27,8 @@ export type RunOutcome = {
   emptyNewsrooms: number;
   /** Why each empty newsroom had none, when known. */
   emptyNotes: string[];
+  /** Other notes on newsrooms that added nothing (e.g. posts found but undated on a first read). */
+  notes: string[];
   errors: string[];
 };
 
@@ -75,6 +77,7 @@ export async function runFeedQueries(
     classified: 0,
     emptyNewsrooms: 0,
     emptyNotes: [],
+    notes: [],
     errors: [],
   };
 
@@ -91,7 +94,15 @@ export async function runFeedQueries(
           outcome.emptyNewsrooms++;
           if (note) outcome.emptyNotes.push(note);
         }
+        const firstRead = (query.seen_urls ?? []).length === 0;
         const selected = selectNewPosts(posts, query.seen_urls ?? [], today);
+        const undated = posts.filter((p) => !p.publishedDate).length;
+        if (firstRead && posts.length > 0 && selected.posts.length === 0 && undated > 0) {
+          // Otherwise "No new posts" hides that the page's dates couldn't be read.
+          outcome.notes.push(
+            `found ${posts.length} ${posts.length === 1 ? 'post' : 'posts'}, ${undated} without a readable date; the first read only adds posts dated in the last 180 days`,
+          );
+        }
         stamp.seen_urls = selected.seenUrls;
         items = selected.posts.map((p) => ({
           title: p.title,

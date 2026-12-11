@@ -99,6 +99,29 @@ export async function discoverFeedUrl(pageUrl: string, fetchText: FetchText = fe
   return null;
 }
 
+/** A site's home page: `/`, or a bare locale such as `/en` or `/en-us/`. */
+export function isSiteRoot(url: string): boolean {
+  try {
+    return /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?\/?)?$/i.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a newsroom address lands on the site's home page (sites often
+ * redirect an unknown `/news` there), which would read the home page as the
+ * newsroom. False when the page can't be fetched directly: the read decides.
+ */
+export async function redirectsToHomepage(
+  url: string,
+  probe: (url: string) => Promise<string | null> = probeDirect,
+): Promise<boolean> {
+  if (isSiteRoot(url)) return false;
+  const final = await probe(url).catch(() => null);
+  return final !== null && isSiteRoot(final);
+}
+
 // -------------------------------------------------------- listing pages ---
 
 /** Link texts that say nothing about the post ("Read more"). */
@@ -136,11 +159,16 @@ export function analyzeListing(
   const byUrl = new Map<string, NewsroomPost>();
   const stats: ListingStats = { links: 0, otherSite: 0, notPosts: 0 };
 
-  for (const { text, href, start, end } of markdownLinks(markdown)) {
+  const links = markdownLinks(markdown);
+  // Lines where an image-only or empty link starts: a card overlay whose
+  // title and date sit on the lines below it, up to the next such link.
+  const overlayLines = links.filter((l) => !cleanLinkText(l.text)).map((l) => lineAt(l.start));
+
+  for (const { text, href, start, end } of links) {
     stats.links++;
     const url = resolve(href, pageUrl);
     const canonical = url ? safeCanonical(url) : null;
-    if (!url || !canonical || canonical === pageCanonical) {
+    if (!url || !canonical || canonical === pageCanonical || isPageItself(url, page)) {
       stats.notPosts++;
       continue;
     }
@@ -156,20 +184,29 @@ export function analyzeListing(
 
     const first = lineAt(start);
     const last = lineAt(end);
-    let title = cardTitle(text);
+    const below = cleanLinkText(text) ? null : cardBelow(lines, last, overlayLines);
+    let title = below?.title ?? cardTitle(text);
     if (!title || title.length < 12) title = headingAbove(lines, first) ?? title;
     if (!title || GENERIC_LINK_TEXT.test(title)) {
       stats.notPosts++;
       continue;
     }
 
+    // A date inside the title ("Results on November 3, 2026") is what the
+    // post is about; the publish date is written beside it.
+    const titleText = title;
+    const dateBeside = (t: string) => dateOf(t.split(titleText).join(' '));
     const post: NewsroomPost = {
       url,
       title: stripDate(title).slice(0, 300),
-      publishedDate: pickDate(
-        url,
-        () => dateOf(withoutUrls(text)) ?? dateNear(lines, first, last, dateOf),
-      ),
+      publishedDate:
+        pickDate(
+          url,
+          () =>
+            (below ? dateIn(below.lines, dateBeside) : null) ??
+            dateBeside(withoutUrls(text)) ??
+            dateNear(lines, first, last, dateBeside),
+        ) ?? dateOf(titleText),
       summary: null,
     };
     const existing = byUrl.get(canonical);
@@ -182,7 +219,59 @@ export function analyzeListing(
     }
   }
 
-  return { posts: [...byUrl.values()], stats };
+  return { posts: dropStrayUndated([...byUrl.values()], stats), stats };
+}
+
+/**
+ * When a page dates its posts, an undated link outside every dated post's
+ * section (`/content/...`, `/our-expertise/...`) is navigation, not a post.
+ */
+function dropStrayUndated(posts: NewsroomPost[], stats: ListingStats): NewsroomPost[] {
+  const sectionOf = (url: string) => {
+    const u = new URL(url);
+    return `${u.hostname.replace(/^www\./, '')}/${u.pathname.split('/').filter(Boolean)[0] ?? ''}`.toLowerCase();
+  };
+  const sections = new Set(posts.filter((p) => p.publishedDate).map((p) => sectionOf(p.url)));
+  if (sections.size === 0) return posts;
+  return posts.filter((p) => {
+    const keep = p.publishedDate !== null || sections.has(sectionOf(p.url));
+    if (!keep) stats.notPosts++;
+    return keep;
+  });
+}
+
+/** `/news/default.aspx` or `/news/index.html` on the page `/news`. */
+function isPageItself(url: string, page: URL): boolean {
+  const u = new URL(url);
+  const strip = (path: string) => path.toLowerCase().replace(/\/(?:default|index)\.(?:aspx?|html?|php)$/, '').replace(/\/+$/, '');
+  return u.hostname === page.hostname && strip(u.pathname) === strip(page.pathname);
+}
+
+/** The card below an empty overlay link: its lines, and its title (a heading that isn't itself a link). */
+function cardBelow(lines: string[], linkLine: number, overlayLines: number[]): { title: string | null; lines: string[] } {
+  const next = overlayLines.find((l) => l > linkLine) ?? Infinity;
+  const end = Math.min(next, linkLine + 26, lines.length);
+  const card = lines.slice(linkLine + 1, end);
+  let title: string | null = null;
+  for (const raw of card) {
+    const line = raw.trim();
+    if (!/^#{1,6}\s/.test(line)) continue;
+    if (/^#{1,6}\s*\[[^\]]*\]\([^)]*\)\s*$/.test(line)) continue; // an icon or category link
+    const t = cleanLinkText(line);
+    if (t && !GENERIC_LINK_TEXT.test(t) && !isDateOnly(t)) {
+      title = t;
+      break;
+    }
+  }
+  return { title, lines: card };
+}
+
+function dateIn(lines: string[], dateOf: (text: string) => string | null): string | null {
+  for (const line of lines) {
+    const date = dateOf(withoutUrls(line));
+    if (date) return date;
+  }
+  return null;
 }
 
 export function extractListingPosts(markdown: string, pageUrl: string, today: Date = new Date()): NewsroomPost[] {
@@ -196,11 +285,17 @@ export function extractListingPosts(markdown: string, pageUrl: string, today: Da
  */
 function pickDate(url: string, written: () => string | null): string | null {
   const fromUrl = findPublishedDate({ url });
-  const monthOnly = fromUrl !== null && !/\/(?:19|20)\d{2}[/-]\d{1,2}[/-]\d{1,2}(?=[/-]|$)|\/(?:19|20)\d{12}(?=\/|$)/.test(new URL(url).pathname);
-  if (fromUrl && !monthOnly) return fromUrl;
+  const path = new URL(url).pathname;
+  // A full /YYYY/MM/DD/ path (or a wire timestamp) is the publish date.
+  if (fromUrl && /\/(?:19|20)\d{2}[/-]\d{1,2}[/-]\d{1,2}(?=[/-]|$)|\/(?:19|20)\d{12}(?=\/|$)/.test(path)) return fromUrl;
   const text = written();
   if (!fromUrl) return text;
-  return text && text.slice(0, 7) === fromUrl.slice(0, 7) ? text : fromUrl;
+  // A /YYYY/MM/ path gives the month: a written date in another month belongs to a neighbour.
+  if (/\/(?:19|20)\d{2}[/-]\d{1,2}(?=\/|$)/.test(path)) return text && text.slice(0, 7) === fromUrl.slice(0, 7) ? text : fromUrl;
+  // A date in the slug's words ("results-six-months-30-september-2026",
+  // "release-results-on-november-3-2026") is often what the post is about,
+  // not when it was published: the date written beside it wins.
+  return text ?? fromUrl;
 }
 
 /** Why a page read found no posts, in a few words. */
@@ -340,7 +435,8 @@ export async function findNewsroom(
     }
     if (origin) {
       const found = await Promise.all(NEWSROOM_PATHS.map((p) => probe(`${origin}${p}`).catch(() => null)));
-      for (const url of found) if (url) add({ url, title: null, via: 'website' });
+      // An unknown path that redirects to the home page isn't a newsroom.
+      for (const url of found) if (url && !isSiteRoot(url)) add({ url, title: null, via: 'website' });
     }
   }
 
@@ -508,6 +604,12 @@ const NAV_SEGMENTS = new Set([
   'investors', 'team', 'leadership', 'products', 'solutions', 'technology', 'sustainability', 'faq',
 ]);
 
+/** Parent paths that hold posts: `/news/<two-word-slug>` is a post. */
+const NEWS_SECTIONS = new Set([
+  'news', 'press', 'press-releases', 'pressreleases', 'media', 'newsroom', 'stories', 'blog', 'articles',
+  'updates', 'insights', 'announcements',
+]);
+
 /** On the newsroom's own site (subdomains included) or a press-release wire. */
 function onNewsroomSite(url: URL, page: URL): boolean {
   const host = url.hostname.toLowerCase();
@@ -519,7 +621,9 @@ function isPostLink(url: URL, page: URL): boolean {
   if (/\.(pdf|jpe?g|png|gif|svg|webp|zip|docx?|xlsx?|pptx?|mp4|mp3)$/i.test(url.pathname)) return false;
   if (isListingPage(url.toString())) return false;
 
+  // `/news/<slug>/default.aspx`: the slug is the post's name.
   const segments = url.pathname.toLowerCase().split('/').filter(Boolean);
+  if (segments.length > 1 && /^(?:default|index)\.(?:html?|php|aspx?)$/.test(segments.at(-1)!)) segments.pop();
   if (segments.length === 0) return false;
   const last = segments.at(-1)!.replace(/\.(html?|php|aspx?)$/, '');
   if (NAV_SEGMENTS.has(last)) return false;
@@ -527,8 +631,11 @@ function isPostLink(url: URL, page: URL): boolean {
   // A post is filed under the newsroom's own path, or has a slug or id.
   const pagePath = page.pathname.replace(/\/+$/, '').toLowerCase();
   const underNewsroom = pagePath !== '' && url.pathname.toLowerCase().startsWith(`${pagePath}/`);
-  const slugLike = last.split(/[-_]/).filter(Boolean).length >= 3 || /\d{3,}/.test(last);
-  return underNewsroom || slugLike;
+  const words = last.split(/[-_]/).filter(Boolean).length;
+  const slugLike = words >= 3 || /\d{3,}/.test(last);
+  const underNewsSection = words >= 2 && segments.length >= 2 && NEWS_SECTIONS.has(segments.at(-2)!);
+  // Under the newsroom's path, a one-word page ("CustomModules") is site machinery, not a post.
+  return (underNewsroom && (words >= 2 || /\d/.test(last))) || slugLike || underNewsSection;
 }
 
 /** Same registrable domain, roughly: the last two labels (three under a two-letter ccTLD's co/com/ac…). */
@@ -593,8 +700,13 @@ function cleanLinkText(text: string): string {
 function stripDate(title: string): string {
   const date = parseDateText(title);
   if (!date) return title;
+  const trailing = /\s*[|·•–—-]?\s*\b(?:\d{1,2}\s+)?[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\s*$/;
+  // "Results on November 3, 2026": the date is part of the sentence.
+  const partOfSentence = /\b(?:on|by|for|until|through|from|in|at|before|after|since|to|of)$/i.test(
+    title.replace(trailing, '').trim(),
+  );
   const stripped = title
-    .replace(/\s*[|·•–—-]?\s*\b(?:\d{1,2}\s+)?[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\s*$/, '')
+    .replace(partOfSentence ? /$^/ : trailing, '')
     .replace(/^\s*(?:\d{1,2}\s+)?[A-Za-z]{3,9}\.?\s+(?:\d{1,2}(?:st|nd|rd|th)?,?\s+)?\d{4}\s*[|·•–—-]?\s*/, '')
     .replace(/\s*\b\d{4}-\d{2}-\d{2}\s*$/, '')
     .trim();

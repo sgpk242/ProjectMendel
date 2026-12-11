@@ -105,6 +105,7 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-11 | Newsroom pages: links matched across lines (whole cards), Jina's links summary appended, numeric dates read month-first unless the page shows day-first or that reading is in the future; an empty read explains itself | Tate & Lyle and ADM newsrooms read as "No posts found" although they had recent posts |
 | 2026-12-11 | A supplier / buyer / developer added by hand on a product page requires an evidence URL (a page showing its role), stored as `product_companies.evidence_url` | Every company entry should carry evidence, like those found by ingest and research |
 | 2026-12-11 | Patent scraper added to the roadmap after the GRAS scraper | Patent filings signal what competitors are working on |
+| 2026-12-11 | Newsroom cards with an empty overlay link are read from the lines below the link; a date written beside a post beats a date inside its title or slug words (only a /YYYY/MM/DD/ path date beats it); a newsroom address that redirects to the home page is refused at follow time | Tate & Lyle posts came out undated (dropped on the first read), and "Results … 30 September" / "Release results on November 3" took the wrong date |
 
 ## Working with me
 

@@ -219,7 +219,9 @@ The home for competitor tracking.
 - **Follow a newsroom:** on any company, "+ Follow newsroom" takes the
   company's press page. Paste its URL (or its RSS feed), or click **Find**:
   it tries the usual paths on the company's website, then one web search,
-  and you pick the right page.
+  and you pick the right page. Use the page that lists dated posts (e.g.
+  `tateandlyle.com/articles/all`, `investors.adm.com/news`); an address that
+  redirects to the home page is refused.
   - New posts go to the Sources Feed, signal-tagged.
   - The first read adds posts from the last 180 days; after that, only new
     posts.
@@ -227,8 +229,8 @@ The home for competitor tracking.
     when it last ran, **▶ Run** and **Unfollow**. A run says "No posts
     found" when the page or feed has no posts it can recognise, and "No new
     posts" when everything was seen before. "No posts found" also says why:
-    how many links the page had and why they were left out.
-  - Tick "Followed newsrooms" to list only those companies.
+    how many links the page had and why they were left out. A first read
+    that found posts but couldn't date them says so.
 - **Planned:** a GRAS notice scraper, a patent scraper, and a competitor
   sitemap monitor that flags new, removed or changed pages as possible signs
   of internal work.
@@ -324,10 +326,15 @@ one was found at follow time (`feed_queries.feed_url`); otherwise they read
 the page with Jina Reader. From the page they take article links on the
 company's site or a press-release wire, leaving out navigation, listing pages
 and files. Links may span several lines (a whole card), and Jina's links
-summary is added so links missing from its page text are still seen. Each
-post's date comes from a full date in its URL, else the date written in or
-beside the link ("08 October 2026", "12/10/2026" read month-first unless the
-page writes day-first), else the URL's year and month.
+summary is added so links missing from its page text are still seen. A card
+written as an empty link with its title and date below it is read from the
+lines below. Each post's date comes from a full `/YYYY/MM/DD/` date in its
+URL, else the date written beside the link ("08 October 2026", "12/10/2026"
+read month-first unless the page writes day-first), else a date in the URL
+or the title. A date inside the title or slug ("Results on November 3, 2026")
+is what the post is about, so the written date wins over it. Once a page
+dates its posts, undated links outside those posts' sections are dropped.
+Real pages are kept as test fixtures in `src/lib/feed/__fixtures__/`.
 `selectNewPosts` keeps posts not in `feed_queries.seen_urls`; the first read
 keeps only those dated in the last 180 days. A run that finds no posts at all
 reports "No posts found" (`emptyNewsrooms` in the run outcome).

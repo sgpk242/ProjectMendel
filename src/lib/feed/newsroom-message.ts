@@ -8,6 +8,7 @@ export type NewsroomRunResult = {
   added?: number;
   emptyNewsrooms?: number;
   emptyNotes?: string[];
+  notes?: string[];
   errors?: string[];
   error?: string;
 };
@@ -19,6 +20,6 @@ export function newsroomRunMessage(ok: boolean, body: NewsroomRunResult): string
     return body.emptyNotes?.length ? `No posts found. Why: ${body.emptyNotes.join('; ')}.` : 'No posts found';
   }
   const added = body.added ?? 0;
-  if (added === 0) return 'No new posts';
+  if (added === 0) return body.notes?.length ? `No new posts. Note: ${body.notes.join('; ')}.` : 'No new posts';
   return `${added} new ${added === 1 ? 'post' : 'posts'} in the Sources Feed`;
 }

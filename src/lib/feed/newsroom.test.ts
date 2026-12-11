@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -11,7 +14,9 @@ import {
   parseNumericDate,
   findFeedLinks,
   findNewsroom,
+  isSiteRoot,
   newsroomPageFor,
+  redirectsToHomepage,
   parseFeed,
   readNewsroom,
   selectNewPosts,
@@ -391,5 +396,68 @@ describe('numeric dates', () => {
     // Month-first would be Dec 5, 2026: in the future on Nov 1, so day-first (May 12).
     expect(parseNumericDate('12/05/2026', 'mdy', new Date('2026-11-01T00:00:00Z'))).toBe('2026-05-12');
     expect(parseNumericDate('no date here', 'mdy', today)).toBeNull();
+  });
+});
+
+// Real newsroom pages as Jina Reader returned them (markdown + links summary), 2026-12-11.
+function fixture(name: string): string {
+  const dir = join(__dirname, '__fixtures__');
+  const markdown = readFileSync(join(dir, `${name}.jina.md`), 'utf8');
+  const links = JSON.parse(readFileSync(join(dir, `${name}.links.json`), 'utf8')) as unknown;
+  return `${markdown}\n\n${linksSummaryMarkdown(links)}`;
+}
+
+describe('real newsroom pages', () => {
+  const today = new Date('2026-12-11T12:00:00Z');
+
+  it('Tate & Lyle: reads overlay cards (empty link, then icon, title and date below)', () => {
+    const { posts } = analyzeListing(fixture('tateandlyle-articles-all'), 'https://www.tateandlyle.com/articles/all', today);
+    expect(posts.map((p) => [p.publishedDate, p.title])).toEqual([
+      ['2026-12-02', 'Tate & Lyle’s Customer Innovation and Collaboration Centre in Shanghai has been recognised by Shanghai’s mayor'],
+      ['2026-11-17', 'Circularity in action'],
+      ['2026-11-11', 'Helping pladis develop an ‘NPD first’ for McVitie’s Penguin'],
+      // The slug's "30 September 2026" is the period reported on, not the publish date.
+      ['2026-11-05', 'Tate & Lyle PLC: Results for the six months to 30 September 2026'],
+      ['2026-10-28', 'Meet Tate & Lyle at Gulfood Manufacturing 2026'],
+    ]);
+    expect(posts.every((p) => p.url.startsWith('https://www.tateandlyle.com/news/'))).toBe(true);
+  });
+
+  it('ADM investors: dates above each title, no listing or site-machinery links', () => {
+    const { posts } = analyzeListing(fixture('adm-investors-news'), 'https://investors.adm.com/news', today);
+    expect(posts.length).toBeGreaterThanOrEqual(25);
+    expect(posts.every((p) => p.publishedDate && p.url.includes('/news/news-details/'))).toBe(true);
+    expect(posts[0]).toMatchObject({
+      title: 'ADM Invests in Expanded Heidelberg Flavor Creation Laboratory to Accelerate Beverage and Food Development Across EMEA',
+      publishedDate: '2026-11-23',
+    });
+    // A date the title leads into stays in the title, and isn't the publish date.
+    expect(posts.find((p) => p.title.startsWith('ADM to Release Third Quarter'))).toMatchObject({
+      title: 'ADM to Release Third Quarter Financial Results on November 3, 2026',
+      publishedDate: '2026-10-06',
+    });
+  });
+});
+
+describe('homepage redirects', () => {
+  it('recognises a site root, with or without a locale', () => {
+    expect(isSiteRoot('https://www.tateandlyle.com/')).toBe(true);
+    expect(isSiteRoot('https://www.adm.com/en-us/')).toBe(true);
+    expect(isSiteRoot('https://www.adm.com/en-us/news/')).toBe(false);
+  });
+
+  it('flags a newsroom address that lands on the home page', async () => {
+    expect(await redirectsToHomepage('https://www.tateandlyle.com/news', async () => 'https://www.tateandlyle.com/')).toBe(true);
+    expect(await redirectsToHomepage('https://www.tateandlyle.com/articles/all', async (u) => u)).toBe(false);
+    // Unreachable directly: let the read decide.
+    expect(await redirectsToHomepage('https://investors.adm.com/news', async () => null)).toBe(false);
+  });
+
+  it('Find skips usual paths that redirect to the home page', async () => {
+    const found = await findNewsroom(
+      { name: 'Tate & Lyle', website: 'https://www.tateandlyle.com' },
+      { probe: async () => 'https://www.tateandlyle.com/', search: async () => [] },
+    );
+    expect(found).toEqual([]);
   });
 });

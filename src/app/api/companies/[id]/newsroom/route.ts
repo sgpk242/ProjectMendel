@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { discoverFeedUrl } from '@/lib/feed/newsroom';
+import { discoverFeedUrl, redirectsToHomepage } from '@/lib/feed/newsroom';
 import { runFeedQueries } from '@/lib/feed/run-queries';
 import { createClient } from '@/lib/supabase/server';
 import { isValidUrl } from '@/lib/url';
@@ -46,6 +46,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (!company) return NextResponse.json({ error: 'Company not found' }, { status: 404 });
 
+  if (await redirectsToHomepage(url)) {
+    return NextResponse.json(
+      {
+        error:
+          'That address redirects to the company’s home page, so it isn’t its newsroom. Open the site’s News or Press releases page and paste that address.',
+      },
+      { status: 400 },
+    );
+  }
+
   const feedUrl = await discoverFeedUrl(url).catch(() => null);
 
   const { data: query, error } = await supabase
@@ -72,6 +82,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       added: outcome.added,
       emptyNewsrooms: outcome.emptyNewsrooms,
       emptyNotes: outcome.emptyNotes,
+      notes: outcome.notes,
       classified: outcome.classified,
       errors: outcome.errors,
     },

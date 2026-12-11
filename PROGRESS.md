@@ -65,12 +65,23 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **More links:** Jina's links summary is added, so links missing from its page text are still seen.
   - **Why nothing was found:** "No posts found" now says how many links the page had and why they were left out. If it had none, the page may be built by JavaScript or block automated readers.
   - These fixes are untested against the real pages: this environment can't reach tateandlyle.com, adm.com or Jina Reader.
+- **Newsroom reading, second round (checked against the real pages, saved as test fixtures):**
+  - **Why the first fixes weren't enough:** Tate & Lyle's cards are an empty link with the icon, title and date *below* it, so every post came out undated, and a first read drops undated posts. That gave "No new posts", and those links were then remembered as seen. ADM's dated list is `investors.adm.com/news`; `adm.com/en-us/news` has no dated list.
+  - **Overlay cards:** an empty link now takes the title (the first heading that isn't an icon link) and the date from the lines below it, up to the next card. The Tate & Lyle page now gives its posts with titles and dates.
+  - **Dates in titles and slugs:** a date inside a title ("Results on November 3, 2026") or slug ("results-six-months-30-september-2026") is what the post is about. The date written beside it now wins, and the title keeps its date.
+  - **Fewer stray links:** once a page dates its posts, undated links outside those posts' sections are dropped. `/news/default.aspx` (the listing itself) and one-word pages under the newsroom ("CustomModules") are no longer posts. Two-word slugs under `/news/` (e.g. `/news/circularity-action`) are.
+  - **Homepage redirects:** following an address that redirects to the company's home page is refused, with a hint to paste the News or Press releases page. Find skips usual paths that do this (Tate & Lyle's `/news` does).
+  - **First read with undated posts:** it now says "No new posts. Note: found N posts, M without a readable date…" instead of a bare "No new posts".
 - **Companies added by hand need a URL:** on a product page, "Add company" requires an evidence URL (a page showing the company supplies, buys or develops the product). It shows as the entry's evidence link instead of "added by hand". Entries added before this keep "added by hand".
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.
 
-1. **Company newsrooms: live check (yours).** Click ▶ Run on Tate & Lyle and ADM again. They found nothing before, so this counts as their first read: posts from the last 180 days. If either still says "No posts found", send the "Why" line. Also follow 2–3 more newsrooms, at least one with an RSS feed and one without. Check that:
+1. **Company newsrooms: live check (yours).** Unfollow Tate & Lyle and ADM, then follow them again (earlier runs marked their posts as seen, and following again starts a fresh first read):
+   - Tate & Lyle: `https://www.tateandlyle.com/articles/all` (all news) or `https://www.tateandlyle.com/articles/4` (press releases only);
+   - ADM: `https://investors.adm.com/news`.
+
+   Also follow 2–3 more newsrooms, at least one with an RSS feed and one without. Check that:
    - items appear dated within the last 180 days;
    - they get signal tags;
    - nothing from navigation or category pages gets in.

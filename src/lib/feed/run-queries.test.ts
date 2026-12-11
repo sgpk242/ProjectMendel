@@ -152,6 +152,22 @@ describe('runFeedQueries', () => {
       expect(inserted).toMatchObject([{ url: 'https://acme.com/news/brand-new', published_date: null }]);
     });
 
+    it('notes when a first read found posts but none it could date', async () => {
+      const { client } = fakeSupabase();
+      const outcome = await runFeedQueries(
+        client,
+        'u1',
+        [{ id: 'n1', query_text: 'https://acme.com/news', source_type: 'newsroom', seen_urls: [] }],
+        searchers({ newsroom: async () => ({ posts: [post('a', null), post('b', null), post('old', '2024-01-01')], note: null }) }),
+        today,
+      );
+      expect(outcome.added).toBe(0);
+      expect(outcome.emptyNewsrooms).toBe(0);
+      expect(outcome.notes).toEqual([
+        'found 3 posts, 2 without a readable date; the first read only adds posts dated in the last 180 days',
+      ]);
+    });
+
     it('counts a newsroom with no posts as empty, not as an error, and still stamps it', async () => {
       const { client, stamped } = fakeSupabase();
       const outcome = await runFeedQueries(

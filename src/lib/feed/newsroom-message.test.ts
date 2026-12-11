@@ -17,6 +17,12 @@ describe('newsroomRunMessage', () => {
     expect(newsroomRunMessage(true, { added: 0, emptyNewsrooms: 0 })).toBe('No new posts');
   });
 
+  it('adds a note to "no new posts" when the read left one', () => {
+    expect(newsroomRunMessage(true, { added: 0, notes: ['found 4 posts, 4 without a readable date'] })).toBe(
+      'No new posts. Note: found 4 posts, 4 without a readable date.',
+    );
+  });
+
   it('counts new posts', () => {
     expect(newsroomRunMessage(true, { added: 1 })).toBe('1 new post in the Sources Feed');
     expect(newsroomRunMessage(true, { added: 4 })).toBe('4 new posts in the Sources Feed');
