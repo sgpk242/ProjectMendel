@@ -65,6 +65,7 @@ Updated by Claude at each milestone. Durable rules and the decisions log live in
   - **More links:** Jina's links summary is added, so links missing from its page text are still seen.
   - **Why nothing was found:** "No posts found" now says how many links the page had and why they were left out. If it had none, the page may be built by JavaScript or block automated readers.
   - These fixes are untested against the real pages: this environment can't reach tateandlyle.com, adm.com or Jina Reader.
+- **Companies added by hand need a URL:** on a product page, "Add company" requires an evidence URL (a page showing the company supplies, buys or develops the product). It shows as the entry's evidence link instead of "added by hand". Entries added before this keep "added by hand".
 ## Next
 
 Reprioritized with you on 2026-12-10. Work top to bottom.

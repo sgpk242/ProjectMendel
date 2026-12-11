@@ -177,7 +177,8 @@ A table of every compound found in your sources, rated or not.
 - **Applications:** grouped by category, each with its evidence, removable.
 - **Suppliers and buyers:** suppliers, buyers and developers, each with a
   detail and evidence. Each company links to its page on Competitive
-  Intelligence. Remove with ×, or add a company by hand.
+  Intelligence. Remove with ×, or add a company by hand; a company added by
+  hand needs a URL to a page showing its role, shown as its evidence.
 - **Activity:** every source that mentions the product, newest first. Each
   shows its date, its signal tag and what it said about the product. Filter
   by signal.

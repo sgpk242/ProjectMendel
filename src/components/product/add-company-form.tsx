@@ -5,12 +5,13 @@ import { useState } from 'react';
 
 import { COMPANY_ROLES, COMPANY_ROLE_LABELS, type CompanyRole } from '@/lib/constants';
 
-/** Add a supplier, buyer or developer to a product by hand. */
+/** Add a supplier, buyer or developer to a product by hand, with a URL as evidence. */
 export function AddCompanyForm({ productId }: { productId: string }) {
   const router = useRouter();
   const [name, setName] = useState('');
   const [role, setRole] = useState<CompanyRole>('supplier');
   const [detail, setDetail] = useState('');
+  const [evidenceUrl, setEvidenceUrl] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +23,7 @@ export function AddCompanyForm({ productId }: { productId: string }) {
       const res = await fetch(`/api/product-ideas/${productId}/companies`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, role, detail: detail || null }),
+        body: JSON.stringify({ name, role, evidenceUrl, detail: detail || null }),
       });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
@@ -30,6 +31,7 @@ export function AddCompanyForm({ productId }: { productId: string }) {
       } else {
         setName('');
         setDetail('');
+        setEvidenceUrl('');
         router.refresh();
       }
     } catch {
@@ -60,6 +62,15 @@ export function AddCompanyForm({ productId }: { productId: string }) {
         ))}
       </select>
       <input
+        type="url"
+        value={evidenceUrl}
+        onChange={(e) => setEvidenceUrl(e.target.value)}
+        required
+        placeholder="Evidence URL (page showing this)"
+        title="A page showing the company supplies, buys or develops this product"
+        className="w-64 rounded border border-border bg-background px-2 py-1"
+      />
+      <input
         value={detail}
         onChange={(e) => setDetail(e.target.value)}
         placeholder="Detail (optional)"
@@ -67,7 +78,7 @@ export function AddCompanyForm({ productId }: { productId: string }) {
       />
       <button
         type="submit"
-        disabled={saving || !name.trim()}
+        disabled={saving || !name.trim() || !evidenceUrl.trim()}
         className="rounded bg-accent/10 px-2.5 py-1 font-medium text-accent hover:bg-accent/20 disabled:opacity-50"
       >
         {saving ? 'Adding…' : 'Add company'}

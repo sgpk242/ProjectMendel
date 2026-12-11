@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 
-import { COMPANY_ROLES, type CompanyRole } from '@/lib/constants';
+import { parseManualCompany } from '@/lib/manual-company';
 import { saveCompanyLinks } from '@/lib/research';
 import { createClient } from '@/lib/supabase/server';
 
 /**
  * POST /api/product-ideas/[id]/companies — add a supplier, buyer or
- * developer by hand. Body: `{ name, role, detail? }`.
+ * developer by hand. Body: `{ name, role, evidenceUrl, detail? }`; the
+ * evidence URL (a page showing the company's role) is required.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,16 +28,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { name, role, detail } = (body ?? {}) as Record<string, unknown>;
-  if (typeof name !== 'string' || !name.trim()) {
-    return NextResponse.json({ error: 'name must be a non-empty string' }, { status: 400 });
+  const parsed = parseManualCompany(body);
+  if ('error' in parsed) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
-  if (!COMPANY_ROLES.includes(role as CompanyRole)) {
-    return NextResponse.json({ error: `role must be one of: ${COMPANY_ROLES.join(', ')}` }, { status: 400 });
-  }
-  if (detail !== undefined && detail !== null && typeof detail !== 'string') {
-    return NextResponse.json({ error: 'detail must be a string or null' }, { status: 400 });
-  }
+  const { name, role, detail, evidenceUrl } = parsed.value;
 
   const { data: product } = await supabase.from('product_ideas').select('id').eq('id', id).maybeSingle();
   if (!product) {
@@ -46,10 +42,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     await saveCompanyLinks(supabase, user.id, id, [
       {
-        name: name.trim(),
-        role: role as CompanyRole,
-        detail: typeof detail === 'string' && detail.trim() ? detail.trim() : null,
-        evidenceUrl: null,
+        name,
+        role,
+        detail,
+        evidenceUrl,
         sourceId: null,
         quote: null,
         foundBy: 'manual',

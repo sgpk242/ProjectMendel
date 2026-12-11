@@ -103,6 +103,7 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-11 | Company pages at `/competitive-intelligence/company/[id]` (newsroom, products by role with evidence, citing sources); company names on product pages and in the directory link to them; notes deferred | Supplier and buyer names should lead somewhere; built ahead of the rest of item 3 because the product-page link was asked for now |
 | 2026-12-11 | Companies can be followed (`companies.followed_at`, 023), separate from following their newsroom; the directory toggles between Following and All companies | Extraction finds far more companies than are worth tracking |
 | 2026-12-11 | Newsroom pages: links matched across lines (whole cards), Jina's links summary appended, numeric dates read month-first unless the page shows day-first or that reading is in the future; an empty read explains itself | Tate & Lyle and ADM newsrooms read as "No posts found" although they had recent posts |
+| 2026-12-11 | A supplier / buyer / developer added by hand on a product page requires an evidence URL (a page showing its role), stored as `product_companies.evidence_url` | Every company entry should carry evidence, like those found by ingest and research |
 | 2026-12-11 | Patent scraper added to the roadmap after the GRAS scraper | Patent filings signal what competitors are working on |
 
 ## Working with me
