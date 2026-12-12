@@ -11,7 +11,7 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 ## Tech stack
 
 - **Framework:** Next.js 16.3 App Router, React 19, TypeScript, Tailwind CSS v4. `next.config.ts` only sets `allowedDevOrigins` for ngrok/cloudflared tunnels.
-- **Database:** Supabase Postgres + pgvector (`@supabase/supabase-js`, `@supabase/ssr`); migrations in `supabase/migrations/`.
+- **Database:** Supabase Postgres + pgvector (`@supabase/supabase-js`, `@supabase/ssr`); migrations in `supabase/migrations/`, pushed by `npm run db:push` (`scripts/db-push.mjs`, transaction pooler, `SUPABASE_DB_PASSWORD`). Supabase CLI v3: commands target the local stack unless given `--remote`.
 - **Auth:** Supabase email/password; session refreshed in `src/proxy.ts` → `src/lib/supabase/middleware.ts`.
 - **Extraction:** Jina Reader (`r.jina.ai`), `src/lib/pipeline/extract.ts`.
 - **Classification:** Groq `openai/gpt-oss-120b` via `groq-sdk`, `src/lib/pipeline/classify.ts`.
@@ -132,6 +132,7 @@ Mendel is my personal research intelligence app for industrial biomanufacturing.
 | 2026-12-11 | The last GRAS check (time, one-line result or error) is stored per user in `gras_checks` (029) and shown above the notices list | The list persists between checks, so it needs a staleness cue; a check that finds nothing new writes no notice |
 | 2026-12-11 | Product page curation ideas (add/delete market estimates, edit/remove production routes, inline description edit, "Same as…" merge) dropped from the roadmap | Your call: not needed |
 | 2026-12-11 | Thesis development tabled (theses ↔ products links, "New thesis about this product"); roadmap: newsroom and add-company live checks → watch a product → company notes / expert brief / research freshness / radar → patent scraper → scheduled refresh → sitemap monitor → event extraction → trend view → chat | Your call: focus on commercial and competitor tracking first |
+| 2026-12-12 | `npm run db:push` pushes through Supabase's transaction pooler (port 6543) via `scripts/db-push.mjs`, with the password from `SUPABASE_DB_PASSWORD` (never in the repo); Supabase CLI updated to v3 (commands need `--remote` for the live project) | The session pooler (5432) times out from the user's PC on every network tried; 6543 works |
 
 ## Working with me
 

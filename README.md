@@ -51,6 +51,20 @@ npm run db:push
 npm run db:types      # regenerate src/lib/types/database.ts from the live schema
 ```
 
+`npm run db:push` (`scripts/db-push.mjs`) connects through Supabase's
+transaction pooler (port 6543) using the database password in the
+`SUPABASE_DB_PASSWORD` environment variable. Set it once for your Windows
+user (Dashboard → Project Settings → Database → Reset database password;
+letters and numbers are simplest), then open a new terminal:
+
+```powershell
+[Environment]::SetEnvironmentVariable("SUPABASE_DB_PASSWORD", "<db-password>", "User")
+```
+
+Without it, the push falls back to the linked project's own connection.
+The Supabase CLI is version 3: its commands target the local Docker stack
+unless given `--remote`; the npm scripts pass it for you.
+
 Without the CLI, run every file in `supabase/migrations/` in order in the
 Supabase SQL editor.
 
@@ -559,7 +573,7 @@ and expensive later:
 | `npm run lint` | ESLint |
 | `npm test` | Vitest unit tests (`src/**/*.test.ts`); offline, no keys needed |
 | `npm run test:db` | pgTAP database tests (`supabase/tests/`) against the local Supabase stack; run `npx supabase start` first (needs Docker Desktop) |
-| `npm run db:push` | Apply migrations to the linked project |
+| `npm run db:push` | Apply migrations to the live project (port 6543, password from `SUPABASE_DB_PASSWORD`) |
 | `npm run db:types` | Regenerate `src/lib/types/database.ts` |
 | `npm run db:diff` | Diff the local schema against the linked project |
 
