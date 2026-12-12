@@ -51,9 +51,11 @@ npm run db:push
 npm run db:types      # regenerate src/lib/types/database.ts from the live schema
 ```
 
-`npm run db:push` (`scripts/db-push.mjs`) connects through Supabase's
-transaction pooler (port 6543) using the database password in the
-`SUPABASE_DB_PASSWORD` environment variable. Set it once for your Windows
+`npm run db:push` and `npm run db:types` (`scripts/db-remote.mjs`) connect
+through Supabase's transaction pooler (port 6543) using the database
+password in the `SUPABASE_DB_PASSWORD` environment variable. `db:types`
+falls back to the linked project if that fails, and never leaves the types
+file half-written. Set it once for your Windows
 user (Dashboard → Project Settings → Database → Reset database password;
 letters and numbers are simplest), then open a new terminal:
 
